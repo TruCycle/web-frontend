@@ -370,6 +370,10 @@ export default function PublicBrowsePage() {
                 </div>
               </div>
 
+              {selectedItem.description ? (
+                <p className="whitespace-pre-line break-words text-sm text-slate-700">{selectedItem.description}</p>
+              ) : null}
+
               {selectedItem.estimatedCo2SavedKg ? (
                 <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
                   <Leaf className="h-4 w-4 text-emerald-600" />

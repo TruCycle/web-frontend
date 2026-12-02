@@ -39,3 +39,7 @@ test('list projections that include a description keep it (backend B2), others s
   assert.equal(values[0].description, 'Fits a double bed.')
   assert.equal(values[1].description, null)
 })
+
+test('the browse details panel shows the description when the list item has one', () => {
+  assert.match(readSource('src/features/browse/ui/PublicBrowsePage.tsx'), /selectedItem\.description \?/)
+})
