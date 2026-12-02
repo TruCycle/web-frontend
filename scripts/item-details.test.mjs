@@ -32,3 +32,10 @@ test('description and status render in their own blocks on item details', () => 
   const listing = readSource('src/features/listings/ui/components/ListingOffcanvas.tsx')
   assert.doesNotMatch(listing, /item\.description \?\? item\.meta/)
 })
+
+test('list projections that include a description keep it (backend B2), others stay null', async () => {
+  response = { data: { items: [item({ description: ' Fits a double bed. ' }), item({ id: 'other' })] } }
+  const values = await api().fetchBrowseItems()
+  assert.equal(values[0].description, 'Fits a double bed.')
+  assert.equal(values[1].description, null)
+})

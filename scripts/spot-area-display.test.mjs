@@ -50,3 +50,9 @@ test('spot confirm and My Posts never print coordinates or full postcodes', () =
   const details = readSource('src/features/found-items/ui/components/FoundItemDetailsPanel.tsx')
   assert.doesNotMatch(details, /value=\{item\.location\.postcode/)
 })
+
+test('B2 my-posts shape (outward postcode, no pin) still shows the outward code', () => {
+  const value = location().decodeFoundItemLocation({ precision: 'approximate', postcode: 'E16', latitude: null, longitude: null, address: null, neighborhood: null })
+  assert.equal(location().formatOutwardArea(value.postcode, value.neighborhood), 'E16')
+  assert.equal(display().formatFoundItemLocationSummary({ location: value }), 'Area E16 · map location unavailable')
+})
