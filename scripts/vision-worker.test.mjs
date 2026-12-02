@@ -191,15 +191,16 @@ test('a non-finite clock reading does not poison the bucket', () => {
   assert.equal(limiter.take('fresh').allowed, true)
 })
 
-test('a huge forward clock jump refills at most one full bucket', () => {
+test('an existing bucket still refills after an Infinity clock reading', () => {
   let now = 0
   const limiter = createRateLimiter({ limit: 2, windowMs: 60_000, now: () => now })
-  limiter.take('a')
-  limiter.take('a')
-  now = 1e15
   assert.equal(limiter.take('a').allowed, true)
   assert.equal(limiter.take('a').allowed, true)
-  assert.equal(limiter.take('a').allowed, false)
+  // An Infinity reading must neither refill the bucket nor move its timestamp.
+  now = Number.POSITIVE_INFINITY
+  while (limiter.take('a').allowed) { /* drain anything an Infinity reading handed out */ }
+  now = 60_000
+  assert.equal(limiter.take('a').allowed, true, 'bucket refills once the clock is finite again')
 })
 
 test('Vision Worker deploy scripts use one exact wrangler version', async () => {

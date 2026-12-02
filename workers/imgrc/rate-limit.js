@@ -39,12 +39,11 @@ export function createRateLimiter({
       let bucket = buckets.get(key)
       if (bucket) {
         buckets.delete(key)
-        // Clamp the clock: a reading that is not a number or goes backwards
-        // refills nothing and leaves the timestamp alone, and a forward jump
-        // refills at most one full window.
+        // Clamp the clock: a reading that is not finite or goes backwards
+        // refills nothing and leaves the timestamp alone. Any forward jump is
+        // already bounded by the cap at `limit`.
         if (at !== null && at > bucket.updatedAt) {
-          const elapsed = Math.min(at - bucket.updatedAt, windowMs)
-          bucket.tokens = Math.min(limit, bucket.tokens + elapsed * refillPerMs)
+          bucket.tokens = Math.min(limit, bucket.tokens + (at - bucket.updatedAt) * refillPerMs)
           bucket.updatedAt = at
         }
       } else {
