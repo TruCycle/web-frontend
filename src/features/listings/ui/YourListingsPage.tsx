@@ -11,6 +11,9 @@ import type { DonorListingItem } from '@/features/listings/types'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { NewItemButton } from '@/shared/ui/button/NewItemButton'
 import { PaginationControls } from '@/shared/ui/pagination/PaginationControls'
+import { useHandoffV2 } from '@/features/handoff/hooks/useHandoffV2'
+import { canShowHandoffCode } from '@/features/handoff/lib/handoffEligibility'
+import { HandoffCodeDialog } from '@/features/handoff/ui/HandoffCodeDialog'
 
 export default function YourListingsPage() {
   const { success, error: toastError } = useToast()
@@ -32,6 +35,8 @@ export default function YourListingsPage() {
   const [selectedListing, setSelectedListing] = useState<DonorListingItem | null>(null)
   const [selectedQrListing, setSelectedQrListing] = useState<DonorListingItem | null>(null)
   const [isListItemDialogOpen, setIsListItemDialogOpen] = useState(false)
+  const handoffV2 = useHandoffV2()
+  const [handoffListing, setHandoffListing] = useState<DonorListingItem | null>(null)
 
   const hasListings = listings.length > 0
 
@@ -115,6 +120,8 @@ export default function YourListingsPage() {
               onOpenDetails={setSelectedListing}
               onOpenQr={setSelectedQrListing}
               showQrAction={shouldShowQrAction(item)}
+              showHandoffAction={handoffV2 && canShowHandoffCode(item)}
+              onShowHandoffCode={setHandoffListing}
               onRemove={(listingId) => {
                 void handleRemoveListing(listingId)
               }}
@@ -146,6 +153,15 @@ export default function YourListingsPage() {
           />
         </div>
       )}
+
+      {handoffV2 ? (
+        <HandoffCodeDialog
+          isOpen={Boolean(handoffListing)}
+          onClose={() => setHandoffListing(null)}
+          itemId={handoffListing?.id ?? null}
+          itemTitle={handoffListing?.title ?? 'Item'}
+        />
+      ) : null}
 
       <ListItemDialog
         isOpen={isListItemDialogOpen}

@@ -13,6 +13,9 @@ import { QRCodeDialog } from '@/shared/ui/modal/QRCodeDialog'
 import { CollectionSuccessDialog } from '@/shared/ui/modal/CollectionSuccessDialog'
 import { PaginationControls } from '@/shared/ui/pagination/PaginationControls'
 import { Modal } from '@/shared/ui/modal/Modal'
+import { useHandoffV2 } from '@/features/handoff/hooks/useHandoffV2'
+import { canScanToCollect } from '@/features/handoff/lib/handoffEligibility'
+import { HandoffScanDialog } from '@/features/handoff/ui/HandoffScanDialog'
 
 function statusLabel(claimStatus: string): string {
   const labels: Record<string, string> = {
@@ -47,7 +50,10 @@ export default function CollectedItemsPage() {
     nextPage,
     goToPage,
     completeCollection,
+    reload,
   } = useCollectedItems({ limit: 6 })
+  const handoffV2 = useHandoffV2()
+  const [handoffItem, setHandoffItem] = useState<CollectedItem | null>(null)
   const [selectedItem, setSelectedItem] = useState<CollectedItem | null>(null)
   const [selectedQrPreviewItem, setSelectedQrPreviewItem] = useState<CollectedItem | null>(null)
   const [qrItem, setQrItem] = useState<CollectedItem | null>(null)
@@ -196,6 +202,11 @@ export default function CollectedItemsPage() {
               imageAlt={item.item.title}
               actions={
                 <>
+                  {handoffV2 && canScanToCollect(item) ? (
+                    <Button variant="primary" onClick={() => setHandoffItem(item)}>
+                      Scan to collect
+                    </Button>
+                  ) : null}
                   {item.claimStatus.toLowerCase() === 'approved' && item.item.pickupOption.toLowerCase() === 'exchange' ? (
                     <Button variant="primary" disabled={isCollecting} onClick={() => { setManualError(null); setManualItem(item) }}>
                       Confirm collection
@@ -256,6 +267,22 @@ export default function CollectedItemsPage() {
         onCollect={handleCollectSuccess}
         isCollecting={isCollecting}
       />
+
+      {handoffV2 ? (
+        <HandoffScanDialog
+          isOpen={Boolean(handoffItem)}
+          onClose={() => setHandoffItem(null)}
+          itemId={handoffItem?.item.id ?? null}
+          itemTitle={handoffItem?.item.title ?? 'Item'}
+          onCompleted={() => {
+            setCollectedItemName(handoffItem?.item.title ?? '')
+            setHandoffItem(null)
+            setShowSuccessDialog(true)
+            success('Collection recorded', 'The handoff has been completed successfully.')
+            void reload()
+          }}
+        />
+      ) : null}
 
       <CollectionSuccessDialog
         isOpen={showSuccessDialog}

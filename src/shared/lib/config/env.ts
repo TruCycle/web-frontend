@@ -18,6 +18,8 @@ const parseFlag = (value: string | undefined, fallback: boolean): boolean => {
 const enableSmartSpot = parseFlag(import.meta.env.VITE_ENABLE_SMART_SPOT, false)
 const enableMetaPixelSdk = import.meta.env.VITE_ENABLE_META_PIXEL_SDK === 'true'
 const enablePhotoCutout = parseFlag(import.meta.env.VITE_ENABLE_PHOTO_CUTOUT, false)
+// D1 handoff v2 (QR/code handoff). Off by default; needs backend HANDOFF_V2_ENABLED.
+const enableHandoffV2 = parseFlag(import.meta.env.VITE_HANDOFF_V2, false)
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() || ''
 
 export const env = {
@@ -33,4 +35,5 @@ export const env = {
   enableSmartSpot,
   enablePhotoCutout,
   googleClientId,
+  enableHandoffV2,
 } as const

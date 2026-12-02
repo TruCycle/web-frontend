@@ -5,6 +5,7 @@ import { useAuthSession } from '@/shared/context/useAuthSession'
 import { LoadingState } from '@/shared/ui/loading/LoadingState'
 import { SessionUnavailable } from '@/shared/ui/auth/SessionUnavailable'
 import { internalVisionRoute } from './internalVisionRoute'
+import { handoffRoute } from './handoffRoute'
 
 const SignupPage = lazy(() => import('@/features/auth/ui/SignupPage'))
 const VerifyEmailPage = lazy(() => import('@/features/auth/ui/VerifyEmailPage'))
@@ -135,6 +136,7 @@ export function AppRoutes() {
       <Route path="/browse" element={<BrowseRoute />} />
       <Route path="/items/:id" element={<Suspense fallback={<LoadingState variant="page" label="Loading item" />}><PublicItemPage /></Suspense>} />
       {internalVisionRoute}
+      {handoffRoute}
       <Route path="/cookies" element={<CookiesPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/terms" element={<TermsPage />} />

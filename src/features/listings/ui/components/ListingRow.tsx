@@ -17,6 +17,8 @@ interface ListingRowProps {
   readonly onOpenDetails: (item: DonorListingItem) => void
   readonly onOpenQr?: (item: DonorListingItem) => void
   readonly showQrAction?: boolean
+  readonly onShowHandoffCode?: (item: DonorListingItem) => void
+  readonly showHandoffAction?: boolean
   readonly onRemove: (listingId: string) => void
 }
 
@@ -27,11 +29,19 @@ export function ListingRow({
   onOpenDetails,
   onOpenQr,
   showQrAction = false,
+  onShowHandoffCode,
+  showHandoffAction = false,
   onRemove,
 }: ListingRowProps) {
+  const handoffAction = showHandoffAction && onShowHandoffCode ? (
+    <Button variant="primary" onClick={() => onShowHandoffCode(item)}>
+      Show handoff code
+    </Button>
+  ) : null
   const actions =
     item.status === 'Active' ? (
       <>
+        {handoffAction}
         <Button className="bg-[#F8FAFC] text-[#222222] ring-0 hover:bg-slate-100" onClick={() => onOpenActive(item)}>
           View
         </Button>
@@ -45,6 +55,7 @@ export function ListingRow({
       </>
   ) : (
       <>
+        {handoffAction}
         {showQrAction && onOpenQr ? (
           <Button
             variant="primary"
