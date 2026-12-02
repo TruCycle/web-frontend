@@ -8,6 +8,8 @@ export interface ItemImage {
 export interface BrowseItem {
   readonly id: string
   readonly title: string
+  /** Donor's description; only GET /items/:id returns it today, so list items carry null. */
+  readonly description: string | null
   readonly category: string
   readonly condition: string
   readonly status: string

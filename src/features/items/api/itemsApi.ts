@@ -113,6 +113,7 @@ function mapBrowseItem(value: unknown): BrowseItem | null {
   return {
     id,
     title,
+    description: readString(item.description)?.trim() ?? null,
     category: readString(item.category) ?? 'Uncategorized',
     condition: readString(item.condition) ?? 'Unknown',
     status: readString(item.status) ?? 'unknown',

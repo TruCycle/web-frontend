@@ -381,10 +381,12 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-slate-200 pt-3">
-                  <h4 className="text-lg font-semibold text-[#121212]">Description</h4>
-                  <p className="text-sm text-[#121212BF]">{item.description ?? item.meta}</p>
-                </div>
+                {item.description ? (
+                  <div className="space-y-2 border-t border-slate-200 pt-3">
+                    <h4 className="text-lg font-semibold text-[#121212]">Description</h4>
+                    <p className="text-sm text-[#121212BF]">{item.description}</p>
+                  </div>
+                ) : null}
 
                 <div className="space-y-3 pb-5 pt-1">
                   <Button variant="primary" className="w-full" onClick={() => setView('requests')}>

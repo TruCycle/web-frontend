@@ -558,6 +558,7 @@ export default function Dashboard() {
           selectedBrowseItem
             ? {
               title: selectedBrowseItem.title,
+              description: selectedBrowseItem.description,
               image: selectedBrowseItem.image?.url,
               status: selectedBrowseItem.claimStatus ? 'Claimed' : 'Active',
               category: selectedBrowseItem.category,
