@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { QrCode } from 'lucide-react'
 import { Button } from '@/shared/ui/button/Button'
 import { ItemRowCard } from '@/shared/ui/item/ItemRowCard'
+import { ConfirmDialog } from '@/shared/ui/modal/ConfirmDialog'
 import type { DonorListingItem, ListingStatus } from '@/features/listings/types'
 import { donorListingStatusLabel } from '@/features/listings/ui/listingStatus'
 
@@ -29,6 +31,7 @@ export function ListingRow({
   showQrAction = false,
   onRemove,
 }: ListingRowProps) {
+  const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
   const actions =
     item.status === 'Active' ? (
       <>
@@ -38,7 +41,7 @@ export function ListingRow({
         <Button
           variant="danger"
           disabled={removingId === item.id}
-          onClick={() => onRemove(item.id)}
+          onClick={() => setIsConfirmingRemove(true)}
         >
           {removingId === item.id ? 'Removing...' : 'Remove'}
         </Button>
@@ -63,14 +66,27 @@ export function ListingRow({
     )
 
   return (
-    <ItemRowCard
-      title={item.title}
-      subtitle={`${item.category} - Condition: ${item.condition} - ${item.meta}`}
-      statusLabel={donorListingStatusLabel(item)}
-      statusTone={statusTone(item.status)}
-      imageUrl={item.imageUrl}
-      imageAlt={item.title}
-      actions={actions}
-    />
+    <>
+      <ItemRowCard
+        title={item.title}
+        subtitle={`${item.category} - Condition: ${item.condition} - ${item.meta}`}
+        statusLabel={donorListingStatusLabel(item)}
+        statusTone={statusTone(item.status)}
+        imageUrl={item.imageUrl}
+        imageAlt={item.title}
+        actions={actions}
+      />
+      <ConfirmDialog
+        isOpen={isConfirmingRemove}
+        title="Remove listing?"
+        message={`"${item.title}" will be taken down and collectors will no longer see it.`}
+        confirmLabel="Remove listing"
+        onCancel={() => setIsConfirmingRemove(false)}
+        onConfirm={() => {
+          setIsConfirmingRemove(false)
+          onRemove(item.id)
+        }}
+      />
+    </>
   )
 }

@@ -3,6 +3,7 @@ import { FoundItemDetailsPanel } from './components/FoundItemDetailsPanel'
 import { useFoundItemDetails } from '../hooks/useFoundItemDetails'
 import { Link } from 'react-router-dom'
 import { Button } from '@/shared/ui/button/Button'
+import { ConfirmDialog } from '@/shared/ui/modal/ConfirmDialog'
 import { useAuthSession } from '@/shared/context/useAuthSession'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { useMyFoundPosts } from '../hooks/useMyFoundPosts'
@@ -12,6 +13,7 @@ import { formatOutwardArea } from '../lib/foundItemLocation'
 export default function MyFoundPostsPage() {
   const { user } = useAuthSession()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<{ readonly id: string; readonly title: string } | null>(null)
   const details = useFoundItemDetails(selectedId, user?.id)
   const { success, error } = useToast()
   const {
@@ -111,11 +113,7 @@ export default function MyFoundPostsPage() {
               <Button
                 variant="danger"
                 className="justify-center"
-                onClick={() => {
-                  void remove(item.id)
-                    .then(() => success('Removed', 'Post deleted.'))
-                    .catch(() => error('Delete failed', 'Close any active pickup requests before deleting this post.'))
-                }}
+                onClick={() => setPendingDelete({ id: item.id, title: item.title })}
               >
                 Delete Post
               </Button>
@@ -124,6 +122,21 @@ export default function MyFoundPostsPage() {
         ))}
       </div>
       {details.error ? <p className="text-sm text-rose-600">{details.error}</p> : null}
+      <ConfirmDialog
+        isOpen={pendingDelete !== null}
+        title="Delete post?"
+        message={pendingDelete ? `"${pendingDelete.title}" will be deleted for everyone.` : ''}
+        confirmLabel="Delete post"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (!pendingDelete) return
+          const { id } = pendingDelete
+          setPendingDelete(null)
+          void remove(id)
+            .then(() => success('Removed', 'Post deleted.'))
+            .catch(() => error('Delete failed', 'Close any active pickup requests before deleting this post.'))
+        }}
+      />
       {pagination && pagination.page < pagination.totalPages ? <Button disabled={isLoading} onClick={() => { void loadMore() }}>Load more posts</Button> : null}
       <FoundItemDetailsPanel onLifecycleChange={() => { void Promise.all([refresh(), details.refresh()]) }} isOpen={selectedId !== null} onClose={() => setSelectedId(null)} item={details.item} claims={details.claims} currentUserId={user?.id} isLoading={details.isLoading} />
     </div>
