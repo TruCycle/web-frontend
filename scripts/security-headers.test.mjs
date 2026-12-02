@@ -145,7 +145,9 @@ test('every external origin referenced in src/ and index.html is covered by the 
 test('origins configured outside src/ are covered too', () => {
   const csp = parseCsp(allPaths().get('content-security-policy-report-only') ?? '')
   const staging = read('scripts/build-staging.mjs')
-  for (const [url] of staging.matchAll(/VITE_POSTHOG_HOST: [^\n]*'(https:\/\/[^']+)'/g)) {
+  const hosts = [...staging.matchAll(/VITE_POSTHOG_HOST: [^\n]*'(https:\/\/[^']+)'/g)].map((match) => match[1])
+  assert.ok(hosts.length > 0, 'staging build names its PostHog ingestion host')
+  for (const url of hosts) {
     assert.ok(csp.get('connect-src').includes(url), `connect-src allows PostHog host ${url}`)
   }
 })
