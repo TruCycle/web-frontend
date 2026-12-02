@@ -121,25 +121,113 @@ export function referencedOrigins() {
   return origins
 }
 
-function sourceMatches(source, origin) {
-  if (source === origin) return true
-  const [scheme, host] = origin.split('://')
-  const match = source.match(/^([a-z]+):\/\/(.+?)(\/.*)?$/)
-  if (!match || match[1] !== scheme) return false
-  const pattern = match[2]
-  if (pattern.startsWith('*.')) return host === pattern || host.endsWith(pattern.slice(1))
-  return host === pattern
+// Each external URL the browser loads, and the directives that must allow it.
+// Keep one representative URL per use; a discovered origin must be the origin
+// of at least one entry here (or be listed in notLoaded).
+//
+// Limits: the scan only sees literal origins in src/, index.html and
+// vite.config.ts. Hosts built inside template strings or supplied by env vars
+// (VITE_API_BASE_URL, VITE_WS_URL, VITE_POSTHOG_HOST) and URLs returned by the
+// API (cdn.trucycle.com QR codes, badge icons) are invisible to it, so they are
+// listed here by hand.
+export const expectedLoads = new Map([
+  // API and Socket.IO (env-configured).
+  ['https://api.trucycle.co.uk/items', ['connect-src']],
+  ['wss://api.trucycle.co.uk/socket.io/', ['connect-src']],
+  ['https://api-staging.trucycle.co.uk/items', ['connect-src']],
+  ['wss://api-staging.trucycle.co.uk/socket.io/', ['connect-src']],
+  // Backend QR fallback (API response): shown in an <img> and fetched for download.
+  ['https://cdn.trucycle.com/qr/item.png', ['img-src', 'connect-src']],
+  // Cloudinary uploads and delivery.
+  ['https://api.cloudinary.com/v1_1/cloud/image/upload', ['connect-src']],
+  ['https://res.cloudinary.com/cloud/image/upload/item.png', ['img-src', 'connect-src']],
+  ['https://api.postcodes.io/postcodes', ['connect-src']],
+  ['https://a.tile.openstreetmap.org/1/1/1.png', ['img-src']],
+  ['https://images.unsplash.com/photo-1', ['img-src']],
+  // PostHog (env-configured host; SDK default is US).
+  ['https://eu.i.posthog.com/e/', ['connect-src']],
+  ['https://us.i.posthog.com/e/', ['connect-src']],
+  // GA4 (Google's CSP guidance for GA4 with Google signals).
+  ['https://www.googletagmanager.com/gtag/js', ['script-src', 'img-src', 'connect-src']],
+  ['https://region1.google-analytics.com/g/collect', ['img-src', 'connect-src']],
+  ['https://region1.analytics.google.com/g/collect', ['connect-src']],
+  ['https://stats.g.doubleclick.net/g/collect', ['img-src', 'connect-src']],
+  ['https://www.google.com/ads/ga-audiences', ['img-src', 'connect-src']],
+  // Partner-shop map embed.
+  ['https://www.google.com/maps?output=embed', ['frame-src']],
+  // Meta Pixel.
+  ['https://connect.facebook.net/en_US/fbevents.js', ['script-src']],
+  ['https://www.facebook.com/tr', ['img-src', 'connect-src']],
+  // Google sign-in.
+  ['https://accounts.google.com/gsi/client', ['script-src']],
+  ['https://accounts.google.com/gsi/style', ['style-src']],
+  ['https://accounts.google.com/gsi/button', ['frame-src']],
+  ['https://accounts.google.com/gsi/status', ['connect-src']],
+])
+
+const fallback = (csp, directive) => csp.get(directive) ?? csp.get('default-src') ?? []
+
+// CSP source matching for an absolute URL: scheme, host (with *. subdomain
+// wildcards) and path (a trailing slash is a prefix, otherwise exact).
+export function sourceAllows(source, url) {
+  const target = new URL(url)
+  if (/^[a-z][a-z0-9+.-]*:$/.test(source)) return target.protocol === source
+  const match = source.match(/^([a-z][a-z0-9+.-]*):\/\/([^/:]+)(:\d+)?(\/.*)?$/i)
+  if (!match) return false
+  const [, scheme, host, , sourcePath] = match
+  if (`${scheme.toLowerCase()}:` !== target.protocol) return false
+  const hostOk = host.startsWith('*.')
+    ? target.hostname.endsWith(host.slice(1)) && target.hostname !== host.slice(2)
+    : target.hostname === host.toLowerCase()
+  if (!hostOk) return false
+  if (!sourcePath || sourcePath === '/') return true
+  return sourcePath.endsWith('/') ? target.pathname.startsWith(sourcePath) : target.pathname === sourcePath
 }
 
-test('every external origin referenced in src/ and index.html is covered by the CSP', () => {
+export function missingLoads(csp, expected) {
+  const missing = []
+  for (const [url, directives] of expected) {
+    for (const directive of directives) {
+      if (!fallback(csp, directive).some((source) => sourceAllows(source, url))) missing.push(`${directive} ${url}`)
+    }
+  }
+  return missing
+}
+
+function originPattern(origin) {
+  return new RegExp(`^${origin.replace(/[.]/g, '\\.').replace(/\*/g, '[^.]+')}$`)
+}
+
+test('coverage is per directive and path-aware', () => {
+  const recaptcha = new Map([['https://www.google.com/recaptcha/api.js', ['script-src']]])
+  assert.deepEqual(missingLoads(parseCsp("default-src 'self'; frame-src https://www.google.com/recaptcha/"), recaptcha), ['script-src https://www.google.com/recaptcha/api.js'])
+  assert.deepEqual(missingLoads(parseCsp("script-src https://www.google.com/recaptcha/"), recaptcha), [])
+  const oauth = new Map([['https://accounts.google.com/o/oauth2/auth', ['script-src']]])
+  assert.equal(missingLoads(parseCsp('script-src https://accounts.google.com/gsi/'), oauth).length, 1)
+  assert.equal(sourceAllows('https://accounts.google.com/gsi/client', 'https://accounts.google.com/gsi/client2'), false)
+  assert.equal(sourceAllows('https://*.google.com', 'https://google.com/'), false)
+  assert.equal(sourceAllows('https://*.google.com', 'https://www.google.com/x'), true)
+  assert.equal(sourceAllows('https://api.trucycle.co.uk', 'wss://api.trucycle.co.uk/socket.io/'), false)
+})
+
+test('every expected load is allowed by the right CSP directive', () => {
   const csp = parseCsp(allPaths().get('content-security-policy-report-only') ?? '')
-  const sources = [...csp.values()].flat()
+  assert.deepEqual(missingLoads(csp, expectedLoads), [], 'Allow these in public/_headers')
+})
+
+test('every external origin referenced in src/ and index.html has an expected use', () => {
+  const known = [...expectedLoads.keys()].map((url) => new URL(url).origin)
   const missing = []
   for (const [origin, file] of referencedOrigins()) {
     if (notLoaded.has(origin)) continue
-    if (!sources.some((source) => sourceMatches(source, origin))) missing.push(`${origin} (${file})`)
+    const pattern = originPattern(origin)
+    if (!known.some((candidate) => pattern.test(candidate))) missing.push(`${origin} (${file})`)
   }
-  assert.deepEqual(missing, [], 'Add new third-party origins to the CSP in public/_headers, or to notLoaded with a reason')
+  assert.deepEqual(missing, [], 'Add new third-party origins to expectedLoads (with directives) and to the CSP, or to notLoaded with a reason')
+})
+
+test('the CSP header stays under Cloudflare\'s 2,000-character header limit', () => {
+  assert.ok((allPaths().get('content-security-policy-report-only') ?? '').length < 2000)
 })
 
 test('origins configured outside src/ are covered too', () => {
