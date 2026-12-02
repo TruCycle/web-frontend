@@ -72,3 +72,8 @@ test('impact decoder reads completed_exchanges and degrades to null on the live 
     assert.equal((await api.fetchImpactMetrics()).completedExchanges, null)
   }
 })
+
+test('the dashboard rescue ticker shows no carbon figure and the FAQ does not promise one', () => {
+  assert.doesNotMatch(readSource('src/features/gamification/ui/components/RescueTicker.tsx'), /kg CO2e/)
+  assert.doesNotMatch(readSource('src/features/support/ui/SupportFaqPage.tsx'), /CO2 saved are displayed in your dashboard/)
+})
