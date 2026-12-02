@@ -7,6 +7,7 @@ import { useAuthSession } from '@/shared/context/useAuthSession'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { useMyFoundPosts } from '../hooks/useMyFoundPosts'
 import { FoundItemStatusBadge } from './components/FoundItemStatusBadge'
+import { formatOutwardArea } from '../lib/foundItemLocation'
 
 export default function MyFoundPostsPage() {
   const { user } = useAuthSession()
@@ -64,7 +65,7 @@ export default function MyFoundPostsPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="font-semibold text-slate-900"><button type="button" className="text-left underline decoration-slate-300 underline-offset-4" onClick={() => setSelectedId(item.id)}>{item.title}</button></h2>
-                <p className="text-sm text-slate-500">{item.location.postcode}</p>
+                <p className="text-sm text-slate-500">{formatOutwardArea(item.location.postcode, item.location.neighborhood) || 'Area not set'}</p>
               </div>
               <FoundItemStatusBadge status={item.status} />
             </div>

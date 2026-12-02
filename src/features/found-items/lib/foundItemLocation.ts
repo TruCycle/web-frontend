@@ -34,3 +34,15 @@ export function formatApproximateDistance(distanceKm: number | null): string {
   if (distanceKm === null || !Number.isFinite(distanceKm) || distanceKm < 0) return 'Distance unavailable'
   return distanceKm < 1 ? 'Less than 1 km away (approx.)' : `About ${Math.round(distanceKm)} km away`
 }
+
+/**
+ * Display label for a spot: outward postcode plus a named area (ward, district or
+ * neighbourhood). Never a full postcode, street address or coordinates.
+ */
+export function formatOutwardArea(postcode: unknown, area?: unknown): string {
+  const outward = outwardPostcode(postcode)
+  const name = typeof area === 'string' ? area.trim().replace(/\s+/g, ' ') : ''
+  // Digits suggest a house number, a postcode or coordinates rather than an area name.
+  const safeName = name && name.length <= 60 && !/\d/.test(name) ? name : ''
+  return [outward, safeName].filter(Boolean).join(' · ')
+}
