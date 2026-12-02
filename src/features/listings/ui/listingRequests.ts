@@ -7,8 +7,13 @@ export interface ListingRequestEntry {
 }
 
 export interface ListingRequestSummary {
+  /** Every claim, whatever its status. */
   readonly count: number
   readonly countLabel: string
+  readonly listHeading: string
+  /** Pending and approved requests only. */
+  readonly activeCount: number
+  readonly activeCountLabel: string | null
   readonly entries: readonly ListingRequestEntry[]
 }
 
@@ -22,6 +27,12 @@ const STATUS_LABELS: Record<string, string> = {
   declined: 'Rejected',
   cancelled: 'Cancelled',
   canceled: 'Cancelled',
+}
+
+const ACTIVE_STATUSES = new Set(['approved', 'pending', 'pending_approval'])
+
+function requestsLabel(count: number): string {
+  return `${count} request${count === 1 ? '' : 's'}`
 }
 
 function claimStatusLabel(status: string): string {
@@ -42,13 +53,26 @@ export function listingRequestSummary(
   }
 
   const count = item.claims.length
+  const activeCount = item.claims.filter((claim) =>
+    ACTIVE_STATUSES.has(claim.status.trim().toLowerCase())).length
   return {
     count,
-    countLabel: `${count} request${count === 1 ? '' : 's'}`,
+    countLabel: requestsLabel(count),
+    listHeading: `All requests (${count})`,
+    activeCount,
+    activeCountLabel: activeCount > 0 ? requestsLabel(activeCount) : null,
     entries: item.claims.map((claim) => ({
       id: claim.id,
       name: claim.collector?.name ?? 'Unknown collector',
       statusLabel: claimStatusLabel(claim.status),
     })),
   }
+}
+
+/** Suffix for a listing row's subtitle, e.g. " - 2 requests"; empty when nothing is active. */
+export function listingRequestSuffix(
+  item: Pick<DonorListingItem, 'claims' | 'allClaimsListed'>,
+): string {
+  const label = listingRequestSummary(item)?.activeCountLabel
+  return label ? ` - ${label}` : ''
 }

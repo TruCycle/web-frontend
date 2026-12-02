@@ -393,7 +393,7 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
 
                 {requestSummary ? (
                   <div className="space-y-2 border-t border-slate-200 pt-3">
-                    <h4 className="text-lg font-semibold text-[#121212]">Requests ({requestSummary.count})</h4>
+                    <h4 className="text-lg font-semibold text-[#121212]">{requestSummary.listHeading}</h4>
                     {requestSummary.count > 0 ? (
                       <ul className="space-y-1">
                         {requestSummary.entries.map((entry) => (

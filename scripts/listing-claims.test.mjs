@@ -57,11 +57,29 @@ test('without claims the single claim is used exactly as today and no count is s
   assert.equal(requests().listingRequestSummary(item), null)
 })
 
-test('listing rows and the listing panel show the count and the request list', () => {
-  const row = readSource('src/features/listings/ui/components/ListingRow.tsx')
-  assert.match(row, /listingRequestSummary\(item\)/)
-  assert.match(row, /countLabel/)
-  const panel = readSource('src/features/listings/ui/components/ListingOffcanvas.tsx')
-  assert.match(panel, /listingRequestSummary\(item\)/)
-  assert.match(panel, /statusLabel/)
+test('the row count covers only active requests (pending and approved); the list keeps every status', async () => {
+  const claims = [
+    entry('a', 'approved', 'Ann'), entry('p1', 'pending_approval', 'Pat'), entry('p2', 'pending', 'Pip'),
+    entry('d', 'complete', 'Dee'), entry('r', 'rejected', 'Rae'), entry('c', 'cancelled', 'Cal'),
+  ]
+  const summary = requests().listingRequestSummary(await fetchOne({ claim: claims[0], claims }))
+  assert.equal(summary.activeCount, 3)
+  assert.equal(summary.activeCountLabel, '3 requests')
+  assert.equal(summary.count, 6)
+  assert.equal(summary.listHeading, 'All requests (6)')
+  assert.deepEqual([...summary.entries].map(({ id, statusLabel }) => `${id}:${statusLabel}`),
+    ['a:Approved', 'p1:Pending', 'p2:Pending', 'd:Completed', 'r:Rejected', 'c:Cancelled'])
+
+  const one = requests().listingRequestSummary(await fetchOne({ claim: claims[1], claims: [claims[1], claims[4]] }))
+  assert.equal(one.activeCountLabel, '1 request')
+  const closed = requests().listingRequestSummary(await fetchOne({ claim: claims[4], claims: [claims[3], claims[4]] }))
+  assert.equal(closed.activeCount, 0)
+  assert.equal(closed.activeCountLabel, null)
+})
+
+test('row subtitle suffix shows the active count only when there is one, and nothing without claims', async () => {
+  const suffix = (item) => requests().listingRequestSuffix(item)
+  assert.equal(suffix(await fetchOne({ claim: entry('p1', 'pending_approval', 'Pat'), claims: [entry('p1', 'pending_approval', 'Pat'), entry('r', 'rejected', 'Rae')] })), ' - 1 request')
+  assert.equal(suffix(await fetchOne({ claim: entry('r', 'rejected', 'Rae'), claims: [entry('r', 'rejected', 'Rae')] })), '')
+  assert.equal(suffix(await fetchOne({ claim: entry('p1', 'pending_approval', 'Pat') })), '')
 })
