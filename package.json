@@ -21,6 +21,7 @@
     "test:shops": "node --test scripts/shops-contract.test.mjs",
     "test:location": "node --test scripts/found-location-privacy.test.mjs scripts/items-location-privacy.test.mjs scripts/spot-area-display.test.mjs",
     "test:release2": "node --test scripts/dashboard-counts.test.mjs scripts/password-reset.test.mjs scripts/item-details.test.mjs scripts/confirm-dialog.test.mjs scripts/role-persistence.test.mjs scripts/pickup-postcode.test.mjs scripts/public-assets.test.mjs",
+    "test:release4": "node --test scripts/listing-claims.test.mjs",
     "build:prerender": "npm run build && node scripts/prerender.mjs",
     "prerender": "node scripts/prerender.mjs",
     "lint": "eslint .",

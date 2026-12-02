@@ -5,6 +5,7 @@ import { ItemRowCard } from '@/shared/ui/item/ItemRowCard'
 import { ConfirmDialog } from '@/shared/ui/modal/ConfirmDialog'
 import type { DonorListingItem, ListingStatus } from '@/features/listings/types'
 import { donorListingStatusLabel } from '@/features/listings/ui/listingStatus'
+import { listingRequestSummary } from '@/features/listings/ui/listingRequests'
 
 function statusTone(status: ListingStatus): 'active' | 'claimed' | 'collected' {
   if (status === 'Active') return 'active'
@@ -35,6 +36,8 @@ export function ListingRow({
   restoreFocusRef,
 }: ListingRowProps) {
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
+  const requests = listingRequestSummary(item)
+  const requestCount = requests && requests.count > 0 ? ` - ${requests.countLabel}` : ''
   const actions =
     item.status === 'Active' ? (
       <>
@@ -72,7 +75,7 @@ export function ListingRow({
     <>
       <ItemRowCard
         title={item.title}
-        subtitle={`${item.category} - Condition: ${item.condition} - ${item.meta}`}
+        subtitle={`${item.category} - Condition: ${item.condition} - ${item.meta}${requestCount}`}
         statusLabel={donorListingStatusLabel(item)}
         statusTone={statusTone(item.status)}
         imageUrl={item.imageUrl}

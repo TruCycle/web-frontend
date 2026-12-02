@@ -9,6 +9,7 @@ import { approveDonorListingClaim } from '@/features/listings/api/listingsApi'
 import { createOrFindRoom } from '@/features/messaging/api/messagingApi'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { donorListingStatusLabel } from '@/features/listings/ui/listingStatus'
+import { listingRequestSummary } from '@/features/listings/ui/listingRequests'
 
 type PanelView = 'details' | 'requests' | 'approved'
 
@@ -249,6 +250,8 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
     return null
   }
 
+  const requestSummary = listingRequestSummary(item)
+
   const approveRequest = async (requestId: string) => {
     const request = pendingRequests.find((entry) => entry.id === requestId)
     if (!request) {
@@ -385,6 +388,23 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
                   <div className="space-y-2 border-t border-slate-200 pt-3">
                     <h4 className="text-lg font-semibold text-[#121212]">Description</h4>
                     <p className="text-sm text-[#121212BF]">{item.description}</p>
+                  </div>
+                ) : null}
+
+                {requestSummary ? (
+                  <div className="space-y-2 border-t border-slate-200 pt-3">
+                    <h4 className="text-lg font-semibold text-[#121212]">Requests ({requestSummary.count})</h4>
+                    {requestSummary.count > 0 ? (
+                      <ul className="space-y-1">
+                        {requestSummary.entries.map((entry) => (
+                          <li key={entry.id} className="text-sm text-[#121212BF]">
+                            {entry.name} - {entry.statusLabel}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-[#121212BF]">No collector requests yet.</p>
+                    )}
                   </div>
                 ) : null}
 

@@ -37,4 +37,5 @@ jobs:
       - run: npm run test:shops
       - run: npm run test:location
       - run: npm run test:release2
+      - run: npm run test:release4
       - run: npm run lint
