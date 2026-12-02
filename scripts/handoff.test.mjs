@@ -187,6 +187,7 @@ test('the fragment capture module is imported first in main.tsx, before App or a
     'src/app/handoffCapture.ts',
     'src/features/handoff/lib/handoffLink.ts',
     'src/features/handoff/lib/handoffPending.ts',
+    'src/shared/lib/auth/signOutCleanup.ts',
     'src/shared/lib/config/env.ts',
   ])
 })
@@ -631,4 +632,54 @@ test('after sign-up or sign-in lands on the dashboard, a pending handoff resumes
   assert.match(signup, /useGoogleOneTap\(\{ redirectTo, context: 'signup' \}\)/)
   assert.match(signup, /<GoogleSignInButton redirectTo=\{redirectTo\}/)
   assert.doesNotMatch(signup, /redirectTo="\/dashboard"/)
+})
+
+// ---------------------------------------------------------------- sign-out on a shared tab
+
+test('a normal sign-out clears the pending handoff; the wrong-account sign-out keeps it once', () => {
+  const storage = new MemoryStorage()
+  const h = harness({ stubs: { '@/shared/lib/config/env': envStub(true) }, globals: { window: fakeWindow('https://trucycle.co.uk/collected', storage) } })
+  h.load('src/app/handoffCapture.ts')
+  const pending = h.load('src/features/handoff/lib/handoffPending.ts')
+  const { runSignOutCleanup } = h.load('src/shared/lib/auth/signOutCleanup.ts')
+  pending.savePendingHandoffToken(token, storage)
+  runSignOutCleanup()
+  assert.equal(pending.readPendingHandoffToken(storage), null)
+  pending.savePendingHandoffToken(token, storage)
+  pending.keepPendingHandoffOnNextSignOut()
+  runSignOutCleanup()
+  assert.equal(pending.readPendingHandoffToken(storage), token)
+  // The exemption is used up: the next normal sign-out clears it.
+  runSignOutCleanup()
+  assert.equal(pending.readPendingHandoffToken(storage), null)
+})
+
+test('flag off: sign-out registers no handoff cleanup', () => {
+  const storage = new MemoryStorage()
+  const h = harness({ stubs: { '@/shared/lib/config/env': envStub(false) }, globals: { window: fakeWindow('https://trucycle.co.uk/collected', storage) } })
+  h.load('src/app/handoffCapture.ts')
+  storage.setItem('tc_handoff_pending', 'untouched')
+  h.load('src/shared/lib/auth/signOutCleanup.ts').runSignOutCleanup()
+  assert.equal(storage.getItem('tc_handoff_pending'), 'untouched')
+})
+
+test('sign-out cleanup survives a failing task, and logout runs it', () => {
+  const { onSignOut, runSignOutCleanup } = harness().load('src/shared/lib/auth/signOutCleanup.ts')
+  const ran = []
+  onSignOut(() => { throw Error('blocked storage') })
+  const stop = onSignOut(() => ran.push('b'))
+  runSignOutCleanup()
+  stop()
+  runSignOutCleanup()
+  assert.deepEqual(ran, ['b'])
+  const context = fs.readFileSync(path.join(src, 'shared/context/AuthSessionContext.tsx'), 'utf8')
+  const logout = context.slice(context.indexOf('const logout = useCallback'))
+  assert.match(logout.slice(0, logout.indexOf('}, [')), /runSignOutCleanup\(\)/)
+})
+
+test('only the wrong-account and session-ended sign-outs keep the pending handoff', () => {
+  const page = fs.readFileSync(path.join(src, 'features/handoff/ui/HandoffPage.tsx'), 'utf8')
+  assert.match(page, /onClick=\{\(\) => \{ keepPendingHandoffOnNextSignOut\(\); void logout\(\) \}\}>Sign out and switch account/)
+  assert.match(page, /if \(failure === 'signed-out'\) \{ keepPendingHandoffOnNextSignOut\(\); void logout\(\) \}/)
+  assert.equal(page.match(/void logout\(\)/g).length, 2)
 })

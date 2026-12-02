@@ -62,3 +62,20 @@ export function captureHandoffTokenFromLocation(target: LocationWindow): boolean
   try { target.history.replaceState(target.history.state, '', pathname + search) } catch { /* Keep going. */ }
   return saved
 }
+
+// A normal sign-out clears the pending token. The wrong-account screen's
+// "Sign out and switch account" (and an ended session) keep it once, so the
+// right account can finish the handoff after signing in.
+let keepOnNextSignOut = false
+
+export function keepPendingHandoffOnNextSignOut(): void {
+  keepOnNextSignOut = true
+}
+
+export function clearPendingHandoffOnSignOut(store = sessionStore()): void {
+  if (keepOnNextSignOut) {
+    keepOnNextSignOut = false
+    return
+  }
+  clearPendingHandoffToken(store)
+}

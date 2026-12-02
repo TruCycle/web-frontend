@@ -14,6 +14,7 @@ import { handoffPageScreen, shouldSendHandoff, type HandoffOutcome } from '../li
 import {
   captureHandoffTokenFromLocation,
   clearPendingHandoffToken,
+  keepPendingHandoffOnNextSignOut,
   readPendingHandoffToken,
 } from '../lib/handoffPending'
 
@@ -63,7 +64,7 @@ export default function HandoffPage() {
         const failure = classifyHandoffError(error)
         if (!keepsToken.has(failure)) clearPendingHandoffToken()
         // The session ended: sign out locally, then the sign-in redirect below resumes this handoff.
-        if (failure === 'signed-out') void logout()
+        if (failure === 'signed-out') { keepPendingHandoffOnNextSignOut(); void logout() }
         if (failure === 'retry' && !renewedOnce.current) {
           renewedOnce.current = true
           setAttempt((value) => value + 1)
@@ -110,7 +111,7 @@ export default function HandoffPage() {
   return (
     <HandoffScreen title={message.title} body={message.body}>
       {outcome.failure === 'wrong-account' ? (
-        <Button variant="primary" onClick={() => { void logout() }}>Sign out and switch account</Button>
+        <Button variant="primary" onClick={() => { keepPendingHandoffOnNextSignOut(); void logout() }}>Sign out and switch account</Button>
       ) : null}
       {canRetry ? (
         <Button variant="primary" onClick={() => { settled.current = false; setOutcome({ phase: 'pending' }); setAttempt((value) => value + 1) }}>

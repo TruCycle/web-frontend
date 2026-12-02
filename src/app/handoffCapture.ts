@@ -2,6 +2,11 @@
 // fragment moves to sessionStorage before any other module (analytics SDKs,
 // the router) is evaluated. Its imports must stay free of analytics code.
 import { env } from '@/shared/lib/config/env'
-import { captureHandoffTokenFromLocation } from '@/features/handoff/lib/handoffPending'
+import { onSignOut } from '@/shared/lib/auth/signOutCleanup'
+import { captureHandoffTokenFromLocation, clearPendingHandoffOnSignOut } from '@/features/handoff/lib/handoffPending'
 
-if (env.enableHandoffV2 && typeof window !== 'undefined') captureHandoffTokenFromLocation(window)
+if (env.enableHandoffV2) {
+  // A shared tab must not hand the next person's sign-in a stranger's handoff.
+  onSignOut(() => clearPendingHandoffOnSignOut())
+  if (typeof window !== 'undefined') captureHandoffTokenFromLocation(window)
+}
