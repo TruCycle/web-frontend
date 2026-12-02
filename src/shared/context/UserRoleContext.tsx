@@ -1,36 +1,23 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { type UserRole, UserRoleContext } from './useUserRole'
+import { readStoredRole, storeRole } from '@/shared/lib/role/roleStorage'
 
-const STORAGE_KEY = 'tc.activeRole'
 const ROLE_CYCLE: readonly UserRole[] = ['spotter', 'collector', 'donor']
 
-function readPersistedRole(): UserRole | null {
-  if (typeof window === 'undefined') return null
+function browserStorage(): Storage | null {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (raw === 'spotter' || raw === 'collector' || raw === 'donor') {
-      return raw
-    }
+    return typeof window === 'undefined' ? null : window.localStorage
   } catch {
-    // localStorage may be unavailable (Safari private mode); ignore.
-  }
-  return null
-}
-
-function persistRole(role: UserRole): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(STORAGE_KEY, role)
-  } catch {
-    // Ignore quota / privacy errors.
+    return null
   }
 }
 
+// The chosen role is kept in this browser across sign-out and restored on the next sign-in.
 export function UserRoleProvider({ children }: { children: ReactNode }) {
-  const [role, setRoleState] = useState<UserRole>(() => readPersistedRole() ?? 'collector')
+  const [role, setRoleState] = useState<UserRole>(() => readStoredRole(browserStorage()) ?? 'collector')
 
   useEffect(() => {
-    persistRole(role)
+    storeRole(browserStorage(), role)
   }, [role])
 
   const setRole = (newRole: UserRole) => {
