@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { FoundItemDetailsPanel } from './components/FoundItemDetailsPanel'
 import { useFoundItemDetails } from '../hooks/useFoundItemDetails'
 import { Link } from 'react-router-dom'
@@ -14,6 +14,8 @@ export default function MyFoundPostsPage() {
   const { user } = useAuthSession()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<{ readonly id: string; readonly title: string } | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const details = useFoundItemDetails(selectedId, user?.id)
   const { success, error } = useToast()
   const {
@@ -31,7 +33,7 @@ export default function MyFoundPostsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">My Found Posts</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold text-slate-900">My Found Posts</h1>
           <p className="text-slate-500">Manage what you have shared.</p>
         </div>
         <Link
@@ -127,14 +129,19 @@ export default function MyFoundPostsPage() {
         title="Delete post?"
         message={pendingDelete ? `"${pendingDelete.title}" will be deleted for everyone.` : ''}
         confirmLabel="Delete post"
+        isConfirming={isDeleting}
+        restoreFocusRef={headingRef}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
-          if (!pendingDelete) return
-          const { id } = pendingDelete
-          setPendingDelete(null)
-          void remove(id)
+          if (!pendingDelete || isDeleting) return
+          setIsDeleting(true)
+          void remove(pendingDelete.id)
             .then(() => success('Removed', 'Post deleted.'))
             .catch(() => error('Delete failed', 'Close any active pickup requests before deleting this post.'))
+            .finally(() => {
+              setIsDeleting(false)
+              setPendingDelete(null)
+            })
         }}
       />
       {pagination && pagination.page < pagination.totalPages ? <Button disabled={isLoading} onClick={() => { void loadMore() }}>Load more posts</Button> : null}

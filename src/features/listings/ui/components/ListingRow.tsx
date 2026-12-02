@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type RefObject } from 'react'
 import { QrCode } from 'lucide-react'
 import { Button } from '@/shared/ui/button/Button'
 import { ItemRowCard } from '@/shared/ui/item/ItemRowCard'
@@ -19,7 +19,9 @@ interface ListingRowProps {
   readonly onOpenDetails: (item: DonorListingItem) => void
   readonly onOpenQr?: (item: DonorListingItem) => void
   readonly showQrAction?: boolean
-  readonly onRemove: (listingId: string) => void
+  readonly onRemove: (listingId: string) => void | Promise<unknown>
+  /** Focused after removal, since this row (and its Remove button) is gone. */
+  readonly restoreFocusRef?: RefObject<HTMLElement | null>
 }
 
 export function ListingRow({
@@ -30,6 +32,7 @@ export function ListingRow({
   onOpenQr,
   showQrAction = false,
   onRemove,
+  restoreFocusRef,
 }: ListingRowProps) {
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
   const actions =
@@ -81,10 +84,14 @@ export function ListingRow({
         title="Remove listing?"
         message={`"${item.title}" will be taken down and collectors will no longer see it.`}
         confirmLabel="Remove listing"
+        isConfirming={removingId === item.id}
+        restoreFocusRef={restoreFocusRef}
         onCancel={() => setIsConfirmingRemove(false)}
         onConfirm={() => {
-          setIsConfirmingRemove(false)
-          onRemove(item.id)
+          // The dialog stays open (busy) until the request settles; failures are reported by the caller.
+          void Promise.resolve(onRemove(item.id))
+            .catch(() => undefined)
+            .finally(() => setIsConfirmingRemove(false))
         }}
       />
     </>

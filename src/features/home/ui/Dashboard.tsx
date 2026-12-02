@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Search, ChevronRight, SlidersHorizontal, X } from 'lucide-react'
 import { Button } from '@/shared/ui/button/Button'
@@ -59,6 +59,7 @@ export default function Dashboard() {
   const isDonorMode = role === 'donor'
   const showStats = location.pathname === '/dashboard'
   const [isSuccessOpen, setIsSuccessOpen] = useState(false)
+  const listingsHeadingRef = useRef<HTMLHeadingElement>(null)
   const [isListItemDialogOpen, setIsListItemDialogOpen] = useState(false)
   const [isFiltersOpen, setIsFiltersOpen] = useState(false)
   const [selectedBrowseItem, setSelectedBrowseItem] = useState<BrowseItem | null>(null)
@@ -296,7 +297,7 @@ export default function Dashboard() {
         <>
           <section className="relative rounded-xl bg-white p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">Your Listings</h2>
+              <h2 ref={listingsHeadingRef} tabIndex={-1} className="text-lg font-semibold text-slate-900">Your Listings</h2>
               <Link
                 to="/listings"
                 className="inline-flex items-center gap-1 text-sm font-medium text-tc-auth-link hover:underline"
@@ -324,9 +325,10 @@ export default function Dashboard() {
                     onOpenDetails={setSelectedDonorListing}
                     onOpenQr={setSelectedDonorQrListing}
                     showQrAction={shouldShowDonorListingQrAction(item)}
-                    onRemove={(listingId) => {
-                      void removeListing(listingId)
-                    }}
+                    onRemove={(listingId) => removeListing(listingId)
+                      .then(() => success('Listing removed', 'The item listing has been removed successfully.'))
+                      .catch(() => error('Remove failed', 'Unable to remove listing right now.'))}
+                    restoreFocusRef={listingsHeadingRef}
                   />
                 ))
                 : null}

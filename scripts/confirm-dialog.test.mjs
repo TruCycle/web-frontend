@@ -54,3 +54,43 @@ test('Remove listing and Delete post go through the confirm dialog', () => {
   assert.match(posts, /confirmLabel="Delete post"/)
   assert.match(row, /confirmLabel="Remove listing"/)
 })
+
+test('the dialog is an alertdialog described by its message', () => {
+  const { html } = render()
+  assert.equal(modalProps.role, 'alertdialog')
+  const id = modalProps.ariaDescribedBy
+  assert.ok(id)
+  assert.match(html, new RegExp('<p id="' + id.replace(/[^\w-]/g, '\\$&') + '"[^>]*>This cannot be undone.</p>'))
+})
+
+test('while the request runs, Escape and the overlay cannot dismiss the dialog', () => {
+  const { calls } = render({ isConfirming: true })
+  modalProps.onClose()
+  assert.deepEqual(calls, { confirm: 0, cancel: 0 })
+})
+
+test('when focus was lost with the removed row it moves to the fallback element', () => {
+  const { focusFallbackIfLost } = load('src/shared/ui/modal/modalFocus.ts')
+  let focused = 0
+  const heading = { isConnected: true, focus: () => { focused += 1 } }
+  const body = {}
+  focusFallbackIfLost({ activeElement: body, body }, heading)
+  assert.equal(focused, 1)
+  focusFallbackIfLost({ activeElement: null, body }, heading)
+  assert.equal(focused, 2)
+  focusFallbackIfLost({ activeElement: { isConnected: true }, body }, heading)
+  assert.equal(focused, 2)
+  assert.doesNotThrow(() => focusFallbackIfLost({ activeElement: body, body }, null))
+})
+
+test('callers keep the dialog busy during the request and pass a focus fallback', () => {
+  const row = readSource('src/features/listings/ui/components/ListingRow.tsx')
+  assert.match(row, /isConfirming=\{removingId === item\.id\}/)
+  assert.match(row, /restoreFocusRef=\{/)
+  const posts = readSource('src/features/found-items/ui/MyFoundPostsPage.tsx')
+  assert.match(posts, /isConfirming=\{isDeleting\}/)
+  assert.match(posts, /restoreFocusRef=\{/)
+  for (const file of ['src/features/home/ui/Dashboard.tsx', 'src/features/listings/ui/YourListingsPage.tsx']) {
+    assert.match(readSource(file), /restoreFocusRef=\{/, file)
+  }
+})

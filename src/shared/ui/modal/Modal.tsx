@@ -16,6 +16,8 @@ interface ModalProps {
     hideCloseButton?: boolean;
     ariaLabel?: string;
     ariaLabelledBy?: string;
+    ariaDescribedBy?: string;
+    role?: 'dialog' | 'alertdialog';
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -30,6 +32,8 @@ export const Modal: React.FC<ModalProps> = ({
     hideCloseButton,
     ariaLabel,
     ariaLabelledBy,
+    ariaDescribedBy,
+    role = 'dialog',
 }) => {
     const overlayRef = useRef<HTMLDivElement>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
@@ -70,7 +74,7 @@ export const Modal: React.FC<ModalProps> = ({
 
     return createPortal(
         <div ref={overlayRef} className={overlayClass} onClick={closeOnOverlayClick ? onClose : undefined}>
-            <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : 'Dialog')} aria-labelledby={ariaLabelledBy} tabIndex={-1} className={containerClass} onClick={(e) => e.stopPropagation()}>
+            <div ref={dialogRef} role={role} aria-modal="true" aria-describedby={ariaDescribedBy} aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : 'Dialog')} aria-labelledby={ariaLabelledBy} tabIndex={-1} className={containerClass} onClick={(e) => e.stopPropagation()}>
                 {!hideCloseButton && (
                     <button
                         type="button"
