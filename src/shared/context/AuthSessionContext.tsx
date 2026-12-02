@@ -6,6 +6,7 @@ import type { AuthTokens, AuthUser, LoginPayload, RegisterPayload, ResetPassword
 import { ApiError } from '@/shared/types/network'
 import { registerSessionRecovery } from '@/shared/lib/api/client'
 import { createSessionRecovery, withSessionRetry, type RecoveryResult } from '@/shared/lib/auth/recovery'
+import { refreshStoredUser } from '@/shared/lib/auth/refreshUser'
 import { sessionRefreshAt, sessionWakeDelay } from '@/shared/lib/auth/schedule'
 import { captureStoredSession, clearSession, getSessionGeneration, getStoredAccessTokenExpiresAt,
   getStoredSession, invalidateSessionOperations, isCurrentSession, isSameSessionIdentity, isSessionStorageKey,
@@ -207,12 +208,8 @@ export function AuthSessionProvider({ children }: { readonly children: ReactNode
     if (pendingSignOut.current?.done && !retryLogout.current) pendingSignOut.current = null
   }, [retire, retryServerSignOut])
   const refreshUser = useCallback(async () => {
-    const capture = captureStoredSession()
-    if (!capture) return
-    const currentUser = await getCurrentUser()
-    // Ignore the answer if the session changed (sign-out, another account) meanwhile.
-    if (!mounted.current || !isCurrentSession(capture) || currentUser.id !== capture.session.user.id) return
-    storeUser(currentUser, capture.session.persistMode)
+    const currentUser = await refreshStoredUser(getCurrentUser)
+    if (!currentUser || !mounted.current) return
     setState((current) => current.status === 'authenticated' && current.user?.id === currentUser.id
       ? { user: currentUser, status: 'authenticated' } : current)
   }, [])
