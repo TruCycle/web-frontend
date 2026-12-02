@@ -112,25 +112,27 @@ export default function Dashboard() {
     }
   }
 
-  // Account-wide donor totals. The listings page only holds the first page of items.
+  // Account-wide totals from /items/me/impact. completed_exchanges (collector or donor)
+  // is used when the API returns it; otherwise each role falls back to its own count.
   // undefined while loading, null when the request failed.
-  const [donorImpact, setDonorImpact] = useState<ImpactMetrics | null | undefined>(undefined)
+  const [impact, setImpact] = useState<ImpactMetrics | null | undefined>(undefined)
   useEffect(() => {
-    if (!isDonorMode) return
+    if (!showStats) return
     let active = true
     fetchImpactMetrics()
-      .then(metrics => { if (active) setDonorImpact(metrics) })
-      .catch(() => { if (active) setDonorImpact(null) })
+      .then(metrics => { if (active) setImpact(metrics) })
+      .catch(() => { if (active) setImpact(null) })
     return () => { active = false }
-  }, [isDonorMode])
-  const isLoadingDonorImpact = donorImpact === undefined
-  const shouldShowStatsLoading = isDonorMode ? isLoadingDonorListings || isLoadingDonorImpact : isLoadingStats
+  }, [showStats])
+  const isLoadingImpact = impact === undefined
+  const shouldShowStatsLoading = isLoadingImpact || (isDonorMode ? isLoadingDonorListings : isLoadingStats)
   const statTiles = buildDashboardStatTiles({
     role,
     isLoading: shouldShowStatsLoading,
     listedTotal: donorError ? null : donorPagination.total,
-    donorImpact,
+    donorImpact: impact,
     collectorCompleted: completedExchanges,
+    accountCompletedExchanges: impact?.completedExchanges ?? null,
     points: userProgress ? userProgress.totalPoints : null,
     isLoadingPoints: isLoadingProgress,
   })

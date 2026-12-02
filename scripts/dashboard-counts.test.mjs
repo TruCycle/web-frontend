@@ -52,3 +52,23 @@ test('dashboard and impact pages render no CO2e or Unavailable tiles', () => {
   }
   assert.equal(fs.existsSync(path.join(root, 'src/features/home/ui/components/DonorEnvironmentalImpactCard.tsx')), false)
 })
+
+test('account-wide completed_exchanges, when the API returns it, wins for donors and collectors', () => {
+  const donor = stats().buildDashboardStatTiles({ ...base, role: 'donor', donorImpact: { itemsExchanged: 3, itemsDonated: 2 }, accountCompletedExchanges: 9 })
+  assert.equal(values(donor)['Completed exchanges'], '9')
+  const collector = stats().buildDashboardStatTiles({ ...base, role: 'collector', collectorCompleted: 4, accountCompletedExchanges: 9 })
+  assert.equal(values(collector)['Completed exchanges'], '9')
+  const fallback = stats().buildDashboardStatTiles({ ...base, role: 'collector', collectorCompleted: 4, accountCompletedExchanges: null })
+  assert.equal(values(fallback)['Completed exchanges'], '4')
+})
+
+test('impact decoder reads completed_exchanges and degrades to null on the live API without it', async () => {
+  let response
+  const api = createLoader({ '@/shared/lib/api/client': { apiRequest: async () => response } })('src/features/items/api/itemsApi.ts')
+  response = { data: { total_co2_saved_kg: 1, items_exchanged: 3, items_donated: 2, completed_exchanges: 9 } }
+  assert.equal((await api.fetchImpactMetrics()).completedExchanges, 9)
+  for (const value of [undefined, null, -1, 'nine']) {
+    response = { data: { items_exchanged: 3, items_donated: 2, completed_exchanges: value } }
+    assert.equal((await api.fetchImpactMetrics()).completedExchanges, null)
+  }
+})

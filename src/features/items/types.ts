@@ -8,7 +8,7 @@ export interface ItemImage {
 export interface BrowseItem {
   readonly id: string
   readonly title: string
-  /** Donor's description; only GET /items/:id returns it today, so list items carry null. */
+  /** Donor's description; null when the API omits it or it is blank. */
   readonly description: string | null
   readonly category: string
   readonly condition: string
@@ -27,6 +27,8 @@ export interface ImpactMetrics {
   readonly totalCo2SavedKg: number | null
   readonly itemsExchanged: number
   readonly itemsDonated: number
+  /** Account-wide completed claims as collector or donor; null when the API does not return it yet. */
+  readonly completedExchanges: number | null
   readonly monthlyGoalProgressPercent: number | null
 }
 

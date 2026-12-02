@@ -10,6 +10,8 @@ export interface DashboardStatInput {
   readonly donorImpact: { readonly itemsExchanged: number; readonly itemsDonated: number } | null | undefined
   /** Collector: completed claims total from /items/me/collected (null when failed). */
   readonly collectorCompleted: number | null
+  /** /items/me/impact completed_exchanges (collector or donor); preferred when present. */
+  readonly accountCompletedExchanges?: number | null
   readonly points: number | null
   readonly isLoadingPoints: boolean
 }
@@ -32,9 +34,10 @@ function tile(key: DashboardStatKey, label: string, count: number | null | undef
 
 /** Dashboard tiles show real counts only: no carbon estimates and no "Unavailable" tiles. */
 export function buildDashboardStatTiles(input: DashboardStatInput): DashboardStatTile[] {
-  const completed = input.role === 'donor'
+  const fallback = input.role === 'donor'
     ? input.donorImpact ? input.donorImpact.itemsExchanged + input.donorImpact.itemsDonated : null
     : input.collectorCompleted
+  const completed = isCount(input.accountCompletedExchanges) ? input.accountCompletedExchanges : fallback
   const tiles = [
     input.role === 'donor' ? tile('listed', 'Items listed', input.listedTotal, input.isLoading) : null,
     tile('completed', 'Completed exchanges', completed, input.isLoading),

@@ -277,6 +277,7 @@ export async function fetchImpactMetrics(): Promise<ImpactMetrics> {
     totalCo2SavedKg: readNumber(data?.total_co2_saved_kg),
     itemsExchanged: readNumber(data?.items_exchanged) ?? 0,
     itemsDonated: readNumber(data?.items_donated) ?? 0,
+    completedExchanges: (readNumber(data?.completed_exchanges) ?? -1) >= 0 ? readNumber(data?.completed_exchanges) : null,
     monthlyGoalProgressPercent:
       readNumber(asRecord(data?.monthly_goal)?.progress_percent),
   }
