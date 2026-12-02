@@ -11,9 +11,8 @@ import { useNavigate } from 'react-router-dom'
 import { useAuthSession } from '@/shared/context/useAuthSession'
 import { ApiError } from '@/shared/types/network'
 import {
-  RESET_CODE_REJECTED_MESSAGE,
   RESET_PASSWORD_MIN_LENGTH,
-  passwordResetFailureMessage,
+  resetFailureOutcome,
   validatePasswordReset,
 } from '@/features/auth/lib/passwordReset'
 import { classNames } from '@/shared/utils/classNames'
@@ -268,15 +267,16 @@ export default function PasswordResetPage() {
         navigate('/login')
       }, 450)
     } catch (caughtError) {
-      const message = passwordResetFailureMessage(caughtError)
-      if (message === RESET_CODE_REJECTED_MESSAGE) {
-        // Keep the new password so only a fresh code is needed.
-        setOtpValues(initialOtpValues)
-        setCodeError(message)
-        focusOtpInput(0)
-      } else {
-        error('Reset failed', message)
-      }
+      const outcome = resetFailureOutcome(caughtError, {
+        digits: otpValues,
+        password: passwordValues.password,
+        confirmPassword: passwordValues.confirmPassword,
+      })
+      setOtpValues([...outcome.digits])
+      setPasswordValues({ password: outcome.password, confirmPassword: outcome.confirmPassword })
+      setCodeError(outcome.inlineError)
+      if (outcome.inlineError) focusOtpInput(0)
+      if (outcome.toast) error('Reset failed', outcome.toast)
       setIsSubmitting(false)
     }
   }

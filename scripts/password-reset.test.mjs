@@ -43,6 +43,35 @@ test('reset sends code and new password in a single request', async () => {
 test('the reset page has no separate code-check step', () => {
   const source = readSource('src/features/auth/ui/PasswordResetPage.tsx')
   assert.doesNotMatch(source, /'otp'\s*\|\s*'password'|setResetStep\('password'\)|Press Continue to verify/)
-  assert.match(source, /passwordResetFailureMessage/)
+  assert.match(source, /resetFailureOutcome/)
   assert.match(source, /Request a new code/)
+})
+
+test('a 401 puts the message under the code, clears only the code and keeps the new password', () => {
+  const current = { digits: ['1', '2', '3', '4', '5', '6'], password: 'longenough', confirmPassword: 'longenough' }
+  const outcome = reset().resetFailureOutcome(new ApiError('Invalid or expired OTP', 401), current)
+  assert.equal(outcome.inlineError, exact)
+  assert.equal(outcome.toast, null)
+  assert.deepEqual([...outcome.digits], ['', '', '', '', '', ''])
+  assert.equal(outcome.password, 'longenough')
+  assert.equal(outcome.confirmPassword, 'longenough')
+})
+
+test('other failures are a toast and leave the form as typed', () => {
+  const current = { digits: ['1', '2', '3', '4', '5', '6'], password: 'longenough', confirmPassword: 'longenough' }
+  const outcome = reset().resetFailureOutcome(new ApiError('Too many attempts', 429), current)
+  assert.equal(outcome.inlineError, null)
+  assert.equal(outcome.toast, 'Too many attempts')
+  assert.deepEqual([...outcome.digits], current.digits)
+})
+
+test('the page applies the outcome: inline alert for the code, toast only otherwise', () => {
+  const source = readSource('src/features/auth/ui/PasswordResetPage.tsx')
+  assert.match(source, /resetFailureOutcome\(/)
+  assert.match(source, /setCodeError\(outcome\.inlineError\)/)
+  assert.match(source, /setOtpValues\(\[\.\.\.outcome\.digits\]\)/)
+  assert.match(source, /setPasswordValues\(\{ password: outcome\.password, confirmPassword: outcome\.confirmPassword \}\)/)
+  assert.match(source, /if \(outcome\.toast\) error\('Reset failed', outcome\.toast\)/)
+  assert.match(source, /role="alert"[^>]*>\s*\{codeError\}/)
+  assert.doesNotMatch(source, /error\([^)]*RESET_CODE_REJECTED_MESSAGE/)
 })

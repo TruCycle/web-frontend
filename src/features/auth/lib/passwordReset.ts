@@ -36,3 +36,25 @@ export function passwordResetFailureMessage(error: unknown): string {
   if (error instanceof ApiError && error.message.trim()) return error.message
   return 'Could not reset your password right now. Please try again.'
 }
+
+interface ResetFormValues {
+  readonly digits: readonly string[]
+  readonly password: string
+  readonly confirmPassword: string
+}
+
+interface ResetFailureOutcome extends ResetFormValues {
+  /** Shown under the code inputs. */
+  readonly inlineError: string | null
+  /** Shown as a toast. */
+  readonly toast: string | null
+}
+
+/** A rejected code clears only the code and is explained under it; anything else is a toast. */
+export function resetFailureOutcome(error: unknown, current: ResetFormValues): ResetFailureOutcome {
+  const message = passwordResetFailureMessage(error)
+  if (message === RESET_CODE_REJECTED_MESSAGE) {
+    return { ...current, digits: current.digits.map(() => ''), inlineError: message, toast: null }
+  }
+  return { ...current, inlineError: null, toast: message }
+}
