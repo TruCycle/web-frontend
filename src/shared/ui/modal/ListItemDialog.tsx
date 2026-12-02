@@ -13,13 +13,8 @@ import { ReuseSafetyNotice } from '@/shared/ui/reuse/ReuseSafetyNotice';
 import { classifyImageWithWorker, isVisionWorkerEnabled, type CatalogHint } from '@/shared/lib/vision/visionClassifier';
 import { CameraCapture } from '@/shared/ui/camera/CameraCapture';
 import { PhotoCutoutPreview } from '@/shared/ui/camera/PhotoCutoutPreview';
-import {
-  INVALID_POSTCODE_MESSAGE,
-  needsProfilePostcodeSave,
-  normalizePickupPostcode,
-  profilePostcodeFieldError,
-  saveProfilePostcode,
-} from '@/shared/lib/profile/profilePostcode';
+import { saveProfilePostcode } from '@/shared/lib/profile/profilePostcode';
+import { planPickupLocation, savePickupPostcode } from '@/shared/lib/profile/pickupListing';
 import { useToast } from '@/shared/ui/toast/useToast';
 
 interface ListItemDialogProps {
@@ -182,7 +177,7 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
   onClose,
   preselectedShop = null,
 }) => {
-  const { user } = useAuthSession();
+  const { user, refreshUser } = useAuthSession();
   const [locationType, setLocationType] = useState<'address' | 'shop'>(
     preselectedShop ? 'shop' : 'address',
   );
@@ -522,38 +517,24 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
     const normalizedCategory = selectedCategory.trim();
     const normalizedDescription = itemDescription.trim();
     const profilePostcode = savedPostcode ?? user?.postcode?.trim() ?? '';
-    const pickupPostcode = normalizePickupPostcode(pickupPostcodeInput ?? profilePostcode);
     const usingAddress = locationType === 'address';
     const resolvedShop = selectedShop ?? preselectedShop;
-    const resolvedAddressLine = usingAddress
-      ? pickupAddressLine.trim()
-      : (resolvedShop?.address ?? '').trim();
-    const resolvedPostcode = usingAddress
-      ? pickupPostcode ?? ''
-      : (resolvedShop?.postcode ?? '').trim();
 
     if (!normalizedItemName || !normalizedCategory || !selectedCondition) {
       setSubmitError('Please provide item name, category and condition before listing.');
       return;
     }
 
-    if (usingAddress && !pickupPostcode) {
-      setPostcodeError(INVALID_POSTCODE_MESSAGE);
-      return;
-    }
-
-    if (usingAddress && !resolvedAddressLine) {
-      setSubmitError('Please provide your pickup address line.');
-      return;
-    }
-
-    if (!usingAddress && !resolvedShop) {
-      setSubmitError('Please search and select a partner shop.');
-      return;
-    }
-
-    if (!resolvedAddressLine || !resolvedPostcode) {
-      setSubmitError('Pickup location details are incomplete.');
+    const plan = planPickupLocation({
+      locationType,
+      postcodeInput: pickupPostcodeInput,
+      profilePostcode,
+      addressLine: pickupAddressLine,
+      shop: resolvedShop ?? null,
+    });
+    if (!plan.ok) {
+      if (plan.field === 'postcode') setPostcodeError(plan.message);
+      else setSubmitError(plan.message);
       return;
     }
 
@@ -582,10 +563,7 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
       condition: selectedCondition as CreateItemRequest['condition'],
       category: normalizedCategory,
       images: uploadedImages.length > 0 ? uploadedImages : undefined,
-      address_line: resolvedAddressLine,
-      postcode: resolvedPostcode,
-      pickup_option: usingAddress ? 'exchange' : 'donate',
-      dropoff_location_id: usingAddress ? undefined : resolvedShop?.id,
+      ...plan.location,
     };
 
     try {
@@ -593,18 +571,16 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
       setSubmitError(null);
       setPostcodeError(null);
 
-      if (usingAddress && pickupPostcode && needsProfilePostcodeSave(pickupPostcode, profilePostcode)) {
-        try {
-          setSavedPostcode(await saveProfilePostcode(pickupPostcode));
-        } catch (saveError) {
-          const fieldError = profilePostcodeFieldError(saveError);
-          if (fieldError) {
-            setPostcodeError(fieldError);
-            return;
-          }
-          // The item still carries this postcode; only the profile copy was not updated.
-          info('Postcode not saved', 'We will list your item, but your profile postcode was not updated.');
+      // Saved before the item is created, so it stays saved even if creating the item fails.
+      if (plan.postcodeToSave) {
+        const saved = await savePickupPostcode(plan.postcodeToSave, { save: saveProfilePostcode, refreshUser });
+        if (saved.kind === 'field-error') {
+          setPostcodeError(saved.message);
+          return;
         }
+        if (saved.kind === 'saved') setSavedPostcode(saved.postcode);
+        // The item still carries this postcode; only the profile copy was not updated.
+        else info('Postcode not saved', 'We will list your item, but your profile postcode was not updated.');
       }
 
       const response = await apiRequest<unknown, CreateItemRequest>('/items', {
@@ -617,7 +593,7 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
       setCreatedQrCodeUrl(qrCodeUrl);
       setCreatedPickupLocation({
         title: usingAddress ? 'My Address' : resolvedShop?.name ?? 'Partner Shop',
-        address: `${resolvedAddressLine}${resolvedPostcode ? `, ${resolvedPostcode}` : ''}`,
+        address: `${plan.location.address_line}, ${plan.location.postcode}`,
       });
       setIsSuccess(true);
     } catch (error) {

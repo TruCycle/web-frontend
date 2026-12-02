@@ -206,14 +206,24 @@ export function AuthSessionProvider({ children }: { readonly children: ReactNode
     }
     if (pendingSignOut.current?.done && !retryLogout.current) pendingSignOut.current = null
   }, [retire, retryServerSignOut])
+  const refreshUser = useCallback(async () => {
+    const capture = captureStoredSession()
+    if (!capture) return
+    const currentUser = await getCurrentUser()
+    // Ignore the answer if the session changed (sign-out, another account) meanwhile.
+    if (!mounted.current || !isCurrentSession(capture) || currentUser.id !== capture.session.user.id) return
+    storeUser(currentUser, capture.session.persistMode)
+    setState((current) => current.status === 'authenticated' && current.user?.id === currentUser.id
+      ? { user: currentUser, status: 'authenticated' } : current)
+  }, [])
   const retrySession = useCallback(async () => {
     if (retryLogout.current) await logout()
     else await validate()
   }, [logout, validate])
   const contextValue = useMemo(() => ({
     user: state.status === 'authenticated' ? state.user : null, isAuthenticated: state.status === 'authenticated',
-    isBootstrapping: state.status === 'checking', isSessionUnavailable: state.status === 'unavailable', retrySession,
+    isBootstrapping: state.status === 'checking', isSessionUnavailable: state.status === 'unavailable', retrySession, refreshUser,
     login, loginWithGoogle, register, verifyEmail, upgradeToPartner, requestPasswordReset, resetPassword, logout, signOutNotice, retryServerSignOut, canRetryServerSignOut,
-  }), [state, retrySession, login, loginWithGoogle, register, verifyEmail, upgradeToPartner, requestPasswordReset, resetPassword, logout, signOutNotice, retryServerSignOut, canRetryServerSignOut])
+  }), [state, retrySession, refreshUser, login, loginWithGoogle, register, verifyEmail, upgradeToPartner, requestPasswordReset, resetPassword, logout, signOutNotice, retryServerSignOut, canRetryServerSignOut])
   return <AuthSessionContext.Provider value={contextValue}>{children}</AuthSessionContext.Provider>
 }
