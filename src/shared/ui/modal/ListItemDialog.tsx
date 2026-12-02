@@ -350,9 +350,8 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
       return;
     }
 
-    const postcode = user?.postcode?.trim() ?? '';
-    void fetchNearbyShops(postcode);
-  }, [isOpen, locationType, user?.postcode]);
+    void fetchNearbyShops(savedPostcode ?? user?.postcode?.trim() ?? '');
+  }, [isOpen, locationType, savedPostcode, user?.postcode]);
 
   useEffect(() => {
     if (!preselectedShop || nearbyShops.some((shop) => shop.id === preselectedShop.id)) {

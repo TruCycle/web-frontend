@@ -60,3 +60,7 @@ test('the field error is shown on the Your postcode input', () => {
   assert.match(dialog, /profilePostcodeFieldError/)
   assert.match(dialog, /aria-describedby=\{postcodeError \? /)
 })
+
+test('partner shop search uses a postcode saved in this dialog', () => {
+  assert.match(readSource('src/shared/ui/modal/ListItemDialog.tsx'), /fetchNearbyShops\(savedPostcode \?\? /)
+})
