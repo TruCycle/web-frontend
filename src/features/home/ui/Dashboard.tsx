@@ -5,9 +5,7 @@ import { Button } from '@/shared/ui/button/Button'
 import { usePageMeta } from '@/shared/hooks/usePageMeta'
 import collectedItemsIcon from '@/assets/icons/collected-items-icon.svg'
 import exchangeIcon from '@/assets/icons/exchange-icon.svg'
-import sizeIcon from '@/assets/icons/size-icon.svg'
 import rewardIcon from '@/assets/icons/reward-icon.svg'
-import { DonorEnvironmentalImpactCard } from '@/features/home/ui/components/DonorEnvironmentalImpactCard'
 import { SuccessDialog } from '@/shared/ui/modal/SuccessDialog'
 import { ListItemDialog } from '@/shared/ui/modal/ListItemDialog'
 import { ItemDetailsDialog } from '@/shared/ui/modal/ItemDetailsDialog'
@@ -32,6 +30,13 @@ import { LevelBadge } from '@/features/gamification/ui/components/LevelBadge'
 import { ProgressBar } from '@/features/gamification/ui/components/ProgressBar'
 import { StreakIndicator } from '@/features/gamification/ui/components/StreakIndicator'
 import { RescueTicker } from '@/features/gamification/ui/components/RescueTicker'
+import { buildDashboardStatTiles, type DashboardStatKey } from '@/features/home/lib/dashboardStats'
+
+const statIcons: Record<DashboardStatKey, string> = {
+  listed: collectedItemsIcon,
+  completed: exchangeIcon,
+  points: rewardIcon,
+}
 
 function statColor(index: number): string {
   if (index === 0) return 'bg-tc-app-primary/10'
@@ -64,7 +69,7 @@ export default function Dashboard() {
     items,
     categories,
     conditions,
-    stats,
+    completedExchanges,
     isLoadingItems,
     isLoadingStats,
     isClaimingItemId,
@@ -119,14 +124,16 @@ export default function Dashboard() {
     return () => { active = false }
   }, [isDonorMode])
   const isLoadingDonorImpact = donorImpact === undefined
-  const dashboardStats = isDonorMode
-    ? {
-      itemsCollected: donorPagination.total,
-      itemsExchanged: donorImpact ? donorImpact.itemsExchanged + donorImpact.itemsDonated : null,
-      totalCo2SavedKg: donorImpact ? donorImpact.totalCo2SavedKg : null,
-    }
-    : stats
   const shouldShowStatsLoading = isDonorMode ? isLoadingDonorListings || isLoadingDonorImpact : isLoadingStats
+  const statTiles = buildDashboardStatTiles({
+    role,
+    isLoading: shouldShowStatsLoading,
+    listedTotal: donorError ? null : donorPagination.total,
+    donorImpact,
+    collectorCompleted: completedExchanges,
+    points: userProgress ? userProgress.totalPoints : null,
+    isLoadingPoints: isLoadingProgress,
+  })
   const categoryFilterOptions = useMemo(
     () => [
       { value: 'All Items', label: 'All categories' },
@@ -192,40 +199,15 @@ export default function Dashboard() {
 
       {showStats ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            {
-              value: shouldShowStatsLoading ? '-' : String(dashboardStats.itemsCollected),
-              label: isDonorMode ? 'Items listed' : 'Completed collections',
-              icon: collectedItemsIcon,
-            },
-            {
-              value: shouldShowStatsLoading ? '-' : dashboardStats.itemsExchanged === null ? 'Unavailable' : String(dashboardStats.itemsExchanged),
-              label: isDonorMode ? 'Completed' : 'Completed exchanges',
-              icon: exchangeIcon,
-            },
-            {
-              value: shouldShowStatsLoading
-                ? '-'
-                : dashboardStats.totalCo2SavedKg === null ? 'Unavailable' : `${dashboardStats.totalCo2SavedKg.toFixed(1)}kg`,
-              label: 'Est. CO2e (completed)',
-              icon: sizeIcon,
-            },
-            {
-              value: shouldShowStatsLoading
-                ? '-'
-                : isLoadingProgress ? '-' : userProgress ? `${userProgress.totalPoints} pts` : 'Unavailable',
-              label: 'Earned activity points',
-              icon: rewardIcon,
-            },
-          ].map((item, index) => (
+          {statTiles.map((item, index) => (
             <div
-              key={item.label}
+              key={item.key}
               className="flex gap-5 rounded-xl bg-white p-5"
             >
               <div
                 className={`inline-flex p-4 items-center justify-center rounded-full ${statColor(index)}`}
               >
-                <img src={item.icon} alt="" aria-hidden className="h-5.2 w-5.2" />
+                <img src={statIcons[item.key]} alt="" aria-hidden className="h-5.2 w-5.2" />
               </div>
               <div>
                 <p className="text-2xl font-bold text-tc-app-secondary">{item.value}</p>
@@ -310,7 +292,6 @@ export default function Dashboard() {
 
       {isDonorMode && showStats ? (
         <>
-          <DonorEnvironmentalImpactCard />
           <section className="relative rounded-xl bg-white p-4">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-slate-900">Your Listings</h2>

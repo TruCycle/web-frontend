@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import test from 'node:test'
+import { createLoader, readSource, root } from './ts-module-loader.mjs'
+
+const load = createLoader()
+const stats = () => load('src/features/home/lib/dashboardStats.ts')
+const base = { isLoading: false, listedTotal: 7, donorImpact: null, collectorCompleted: null, points: 40, isLoadingPoints: false }
+const values = (tiles) => Object.fromEntries(tiles.map(tile => [tile.label, tile.value]))
+
+test('donor completed exchanges use the account-wide impact counts', () => {
+  const tiles = stats().buildDashboardStatTiles({ ...base, role: 'donor', donorImpact: { itemsExchanged: 3, itemsDonated: 2 } })
+  assert.deepEqual(values(tiles), { 'Items listed': '7', 'Completed exchanges': '5', 'Earned activity points': '40 pts' })
+})
+
+test('collector completed exchanges use the completed-claim total', () => {
+  const tiles = stats().buildDashboardStatTiles({ ...base, role: 'collector', collectorCompleted: 4 })
+  assert.deepEqual(values(tiles), { 'Completed exchanges': '4', 'Earned activity points': '40 pts' })
+})
+
+test('zero is a real count and is shown', () => {
+  const tiles = stats().buildDashboardStatTiles({ ...base, role: 'collector', collectorCompleted: 0, points: 0 })
+  assert.deepEqual(values(tiles), { 'Completed exchanges': '0', 'Earned activity points': '0 pts' })
+})
+
+test('loading tiles show a dash; failed figures hide their tile instead of saying Unavailable', () => {
+  const loading = stats().buildDashboardStatTiles({ ...base, role: 'donor', isLoading: true, donorImpact: undefined, isLoadingPoints: true })
+  assert.ok(loading.length > 0 && loading.every(tile => tile.value === '-'))
+  const failed = stats().buildDashboardStatTiles({ ...base, role: 'donor', listedTotal: null, donorImpact: null, points: null })
+  assert.equal(failed.length, 0)
+  const collectorFailed = stats().buildDashboardStatTiles({ ...base, role: 'collector', collectorCompleted: null })
+  assert.deepEqual(values(collectorFailed), { 'Earned activity points': '40 pts' })
+})
+
+test('no dashboard tile is a carbon estimate or a placeholder', () => {
+  for (const role of ['donor', 'collector', 'spotter']) {
+    const tiles = stats().buildDashboardStatTiles({ ...base, role, donorImpact: { itemsExchanged: 0, itemsDonated: 0 }, collectorCompleted: 0 })
+    for (const tile of tiles) {
+      assert.doesNotMatch(tile.label + tile.value, /co2|kg|unavailable/i)
+      assert.match(tile.value, /^\d+( pts)?$/)
+    }
+  }
+})
+
+test('dashboard and impact pages render no CO2e or Unavailable tiles', () => {
+  for (const file of ['src/features/home/ui/Dashboard.tsx', 'src/features/gamification/ui/AchievementsPage.tsx',
+    'src/features/gamification/ui/components/CarbonLedgerPanel.tsx']) {
+    const source = readSource(file)
+    assert.doesNotMatch(source, /CO2|co2e?TotalKg|totalCo2/i, file)
+    assert.doesNotMatch(source, /'Unavailable'/, file)
+  }
+  assert.equal(fs.existsSync(path.join(root, 'src/features/home/ui/components/DonorEnvironmentalImpactCard.tsx')), false)
+})
