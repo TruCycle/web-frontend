@@ -41,32 +41,40 @@ export default function HandoffPage() {
   const [outcome, setOutcome] = useState<Outcome>({ phase: 'pending' })
   const renewedOnce = useRef(false)
   const uncertain = useRef(false)
+  // Once a request settles, never resend the same single-use token on a re-render
+  // (for example when the session re-checks). Only Try again clears this.
+  const settled = useRef(false)
+  const handled = useRef<Promise<unknown> | null>(null)
 
   useEffect(() => {
-    if (!token || !isAuthenticated || !isEnabled) return
-    let active = true
-    completeHandoff({ token }).then(
+    if (!token || !isAuthenticated || !isEnabled || settled.current) return
+    // Re-runs (StrictMode, a session re-check) share the in-flight request;
+    // its result is handled once, even if this effect has since been cleaned up.
+    const request = completeHandoff({ token })
+    if (handled.current === request) return
+    handled.current = request
+    request.then(
       () => {
+        settled.current = true
         clearPendingHandoffToken()
-        if (active) setOutcome({ phase: 'completed' })
+        setOutcome({ phase: 'completed' })
       },
       (error: unknown) => {
         const failure = classifyHandoffError(error)
         if (!keepsToken.has(failure)) clearPendingHandoffToken()
         // The session ended: sign out locally, then the sign-in redirect below resumes this handoff.
         if (failure === 'signed-out') void logout()
-        if (!active) return
         if (failure === 'retry' && !renewedOnce.current) {
           renewedOnce.current = true
           setAttempt((value) => value + 1)
           return
         }
+        settled.current = true
         const afterUncertainAttempt = uncertain.current
         if (failure === 'timeout') uncertain.current = true
         setOutcome({ phase: 'failed', failure, afterUncertainAttempt })
       },
     )
-    return () => { active = false }
   }, [token, isAuthenticated, isEnabled, attempt, logout])
 
   if (isBootstrapping) return <LoadingState variant="page" label="Checking session" />
@@ -97,7 +105,7 @@ export default function HandoffPage() {
         <Button variant="primary" onClick={() => { void logout() }}>Sign out and switch account</Button>
       ) : null}
       {canRetry ? (
-        <Button variant="primary" onClick={() => { setOutcome({ phase: 'pending' }); setAttempt((value) => value + 1) }}>
+        <Button variant="primary" onClick={() => { settled.current = false; setOutcome({ phase: 'pending' }); setAttempt((value) => value + 1) }}>
           Try again
         </Button>
       ) : null}

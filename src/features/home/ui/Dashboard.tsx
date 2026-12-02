@@ -33,6 +33,7 @@ import { ProgressBar } from '@/features/gamification/ui/components/ProgressBar'
 import { StreakIndicator } from '@/features/gamification/ui/components/StreakIndicator'
 import { RescueTicker } from '@/features/gamification/ui/components/RescueTicker'
 import { useHandoffV2 } from '@/features/handoff/hooks/useHandoffV2'
+import { handoffV2Built } from '@/features/handoff/lib/handoffAvailability'
 import { canShowHandoffCode } from '@/features/handoff/lib/handoffEligibility'
 import { HandoffCodeDialog } from '@/features/handoff/ui/HandoffCodeDialog'
 
@@ -367,7 +368,7 @@ export default function Dashboard() {
               itemTitle={selectedDonorQrListing?.title ?? 'Item'}
               qrCodeUrl={selectedDonorQrListing?.qrCode ?? null}
             />
-            {handoffV2 ? (
+            {handoffV2Built ? (
               <HandoffCodeDialog
                 isOpen={Boolean(handoffListing)}
                 onClose={() => setHandoffListing(null)}

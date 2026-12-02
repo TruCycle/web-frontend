@@ -14,6 +14,7 @@ import { CollectionSuccessDialog } from '@/shared/ui/modal/CollectionSuccessDial
 import { PaginationControls } from '@/shared/ui/pagination/PaginationControls'
 import { Modal } from '@/shared/ui/modal/Modal'
 import { useHandoffV2 } from '@/features/handoff/hooks/useHandoffV2'
+import { handoffV2Built } from '@/features/handoff/lib/handoffAvailability'
 import { canScanToCollect } from '@/features/handoff/lib/handoffEligibility'
 import { HandoffScanDialog } from '@/features/handoff/ui/HandoffScanDialog'
 
@@ -268,14 +269,15 @@ export default function CollectedItemsPage() {
         isCollecting={isCollecting}
       />
 
-      {handoffV2 ? (
+      {handoffV2Built ? (
         <HandoffScanDialog
           isOpen={Boolean(handoffItem)}
           onClose={() => setHandoffItem(null)}
           itemId={handoffItem?.item.id ?? null}
           itemTitle={handoffItem?.item.title ?? 'Item'}
-          onCompleted={() => {
-            setCollectedItemName(handoffItem?.item.title ?? '')
+          onCompleted={(completion) => {
+            const completed = items.find((entry) => entry.item.id === completion.itemId)
+            setCollectedItemName(completed?.item.title ?? (handoffItem?.item.id === completion.itemId ? handoffItem.item.title : 'your item'))
             setHandoffItem(null)
             setShowSuccessDialog(true)
             success('Collection recorded', 'The handoff has been completed successfully.')

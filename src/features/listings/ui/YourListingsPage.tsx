@@ -12,6 +12,7 @@ import { useToast } from '@/shared/ui/toast/useToast'
 import { NewItemButton } from '@/shared/ui/button/NewItemButton'
 import { PaginationControls } from '@/shared/ui/pagination/PaginationControls'
 import { useHandoffV2 } from '@/features/handoff/hooks/useHandoffV2'
+import { handoffV2Built } from '@/features/handoff/lib/handoffAvailability'
 import { canShowHandoffCode } from '@/features/handoff/lib/handoffEligibility'
 import { HandoffCodeDialog } from '@/features/handoff/ui/HandoffCodeDialog'
 
@@ -154,7 +155,7 @@ export default function YourListingsPage() {
         </div>
       )}
 
-      {handoffV2 ? (
+      {handoffV2Built ? (
         <HandoffCodeDialog
           isOpen={Boolean(handoffListing)}
           onClose={() => setHandoffListing(null)}

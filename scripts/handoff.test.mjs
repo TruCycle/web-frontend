@@ -131,7 +131,8 @@ test('flag off: every handoff entry point in existing screens sits behind the fl
     const visit = (node) => {
       if ((ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) && /^Handoff/.test(node.tagName.getText(tree))) {
         entryPoints++
-        assert.ok(guardedBy(node, 'handoffV2', tree), relative + ': ' + node.tagName.getText(tree) + ' is not behind handoffV2')
+        // Dialogs stay mounted on the build flag alone, so an open one can say "not available".
+        assert.ok(guardedBy(node, 'handoffV2Built', tree), relative + ': ' + node.tagName.getText(tree) + ' is not behind handoffV2Built')
       }
       if (ts.isJsxAttribute(node) && node.name.getText(tree) === 'showHandoffAction') {
         entryPoints++
@@ -380,7 +381,8 @@ test('a token response whose QR would not be the handoff link is refused', async
     { ...valid, url: 'item-1' },
     { ...valid, url: 'https://trucycle.co.uk/items/item-1' },
     { ...valid, url: 'https://trucycle.co.uk/handoff#another_token_value' },
-    { ...valid, code: 'ABC2O4' },
+    { ...valid, code: 'AB#234' },
+    { ...valid, code: 'ABC23' },
     { ...valid, expires_at: 'soon' },
     { status: 'success', data: null },
   ]) {
@@ -389,6 +391,9 @@ test('a token response whose QR would not be the handoff link is refused', async
   }
   h.transport(async () => response(201, { status: 'success', message: 'ok', data: valid }))
   assert.equal((await api.createHandoffToken('item-1')).token, token)
+  // The QR still shows if a code falls outside the typed alphabet; only typing it is affected.
+  h.transport(async () => response(201, { ...valid, code: 'abc2o4' }))
+  assert.equal((await api.createHandoffToken('item-1')).code, 'ABC2O4')
 })
 
 test('POST /handoff/complete sends {token} or {item_id, code} and shares a double submit', async () => {
@@ -455,6 +460,23 @@ test('the QR encoder round-trips handoff links through the repo scanner decoder'
     assert.equal((matrix.length - 17) % 4, 0)
     assert.equal(decodeMatrix(matrix), sample)
   }
+})
+
+test('the QR encoder is correct at every version from 1 to 40', () => {
+  const { encodeQr } = harness().load('src/shared/lib/qr/qrEncode.ts')
+  const seen = new Set()
+  let previous = 0
+  for (let length = 1; length <= 2331; length += length < 300 ? 3 : 9) {
+    const sample = 'h'.repeat(length - 1) + (length % 10)
+    const version = (encodeQr(sample).length - 17) / 4
+    assert.ok(version >= previous)
+    previous = version
+    if (seen.has(version)) continue
+    seen.add(version)
+    assert.equal(decodeMatrix(encodeQr(sample), 3), sample, 'version ' + version)
+  }
+  assert.deepEqual([...seen].sort((a, b) => a - b), Array.from({ length: 40 }, (_, i) => i + 1))
+  assert.throws(() => encodeQr('x'.repeat(2332)), RangeError)
 })
 
 test('the QR image is a local SVG data URL with no external reference', () => {

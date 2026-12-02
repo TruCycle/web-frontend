@@ -1,7 +1,6 @@
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { markHandoffUnavailable } from '../lib/handoffAvailability'
-import { isCompleteHandoffCode } from '../lib/handoffCode'
 import { classifyHandoffError, HandoffResponseError } from '../lib/handoffErrors'
 import { parseHandoffQr } from '../lib/handoffLink'
 import type { HandoffCompleteRequest, HandoffCompletion, HandoffToken } from '../types'
@@ -9,6 +8,10 @@ import type { HandoffCompleteRequest, HandoffCompletion, HandoffToken } from '..
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null
 const readString = (value: unknown): string | null => typeof value === 'string' && value.trim() ? value.trim() : null
+
+function currentOrigin(): string | undefined {
+  try { return typeof window !== 'undefined' && window.location ? window.location.origin : undefined } catch { return undefined }
+}
 
 function noteUnavailable(error: unknown): never {
   if (classifyHandoffError(error) === 'unavailable') markHandoffUnavailable()
@@ -22,8 +25,8 @@ export function parseHandoffToken(value: unknown): HandoffToken {
   const url = readString(data?.url)
   const expiresAt = readString(data?.expires_at)
   // The QR must carry the handoff link for this token, never a bare item id.
-  if (!token || !code || !isCompleteHandoffCode(code) || !url || !expiresAt ||
-      Number.isNaN(Date.parse(expiresAt)) || parseHandoffQr(url) !== token) {
+  if (!token || !code || !/^[A-Z0-9]{6}$/.test(code) || !url || !expiresAt ||
+      Number.isNaN(Date.parse(expiresAt)) || parseHandoffQr(url, currentOrigin()) !== token) {
     throw new HandoffResponseError()
   }
   return { token, code, url, expiresAt }
