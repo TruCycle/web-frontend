@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { CircleAlert, QrCode } from 'lucide-react'
 import cautionIcon from '@/assets/icons/caution-icon.svg'
 import { useCollectedItems } from '@/features/collected/hooks/useCollectedItems'
+import { canConfirmCollectionManually, shouldShowCollectorQrPreview } from '@/features/items/lib/handoffQr'
 import type { CollectedItem } from '@/features/items/types'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { Button } from '@/shared/ui/button/Button'
@@ -92,14 +93,6 @@ export default function CollectedItemsPage() {
     } catch {
       toastError('Collection failed', 'Please verify the QR and try again.')
     }
-  }
-
-  const shouldShowQrPreviewAction = (item: CollectedItem): boolean => {
-    return (
-      item.claimStatus.toLowerCase() === 'approved' &&
-      item.item.pickupOption.toLowerCase() === 'donate' &&
-      Boolean(item.item.qrCode)
-    )
   }
 
   const confirmManualCollection = async () => {
@@ -196,12 +189,12 @@ export default function CollectedItemsPage() {
               imageAlt={item.item.title}
               actions={
                 <>
-                  {item.claimStatus.toLowerCase() === 'approved' && item.item.pickupOption.toLowerCase() === 'exchange' ? (
+                  {canConfirmCollectionManually(item) ? (
                     <Button variant="primary" disabled={isCollecting} onClick={() => { setManualError(null); setManualItem(item) }}>
                       Confirm collection
                     </Button>
                   ) : null}
-                  {shouldShowQrPreviewAction(item) ? (
+                  {shouldShowCollectorQrPreview(item) ? (
                     <Button
                       variant="primary"
                       className="h-10 w-10 rounded-xl p-0"
