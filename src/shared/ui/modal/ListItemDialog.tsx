@@ -13,6 +13,14 @@ import { ReuseSafetyNotice } from '@/shared/ui/reuse/ReuseSafetyNotice';
 import { classifyImageWithWorker, isVisionWorkerEnabled, type CatalogHint } from '@/shared/lib/vision/visionClassifier';
 import { CameraCapture } from '@/shared/ui/camera/CameraCapture';
 import { PhotoCutoutPreview } from '@/shared/ui/camera/PhotoCutoutPreview';
+import {
+  INVALID_POSTCODE_MESSAGE,
+  needsProfilePostcodeSave,
+  normalizePickupPostcode,
+  profilePostcodeFieldError,
+  saveProfilePostcode,
+} from '@/shared/lib/profile/profilePostcode';
+import { useToast } from '@/shared/ui/toast/useToast';
 
 interface ListItemDialogProps {
   isOpen: boolean;
@@ -187,6 +195,11 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
   const [itemName, setItemName] = useState('');
   const [itemDescription, setItemDescription] = useState('');
   const [pickupAddressLine, setPickupAddressLine] = useState('');
+  // null until edited: the field shows the last saved postcode, else the profile one.
+  const [pickupPostcodeInput, setPickupPostcodeInput] = useState<string | null>(null);
+  const [savedPostcode, setSavedPostcode] = useState<string | null>(null);
+  const [postcodeError, setPostcodeError] = useState<string | null>(null);
+  const { info } = useToast();
   const [isSuccess, setIsSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -306,6 +319,8 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
     setItemName('');
     setItemDescription('');
     setPickupAddressLine('');
+    setPickupPostcodeInput(null);
+    setPostcodeError(null);
     setIsSuccess(false);
     setIsSubmitting(false);
     setSubmitError(null);
@@ -507,14 +522,15 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
     const normalizedItemName = itemName.trim();
     const normalizedCategory = selectedCategory.trim();
     const normalizedDescription = itemDescription.trim();
-    const profilePostcode = user?.postcode?.trim() ?? '';
+    const profilePostcode = savedPostcode ?? user?.postcode?.trim() ?? '';
+    const pickupPostcode = normalizePickupPostcode(pickupPostcodeInput ?? profilePostcode);
     const usingAddress = locationType === 'address';
     const resolvedShop = selectedShop ?? preselectedShop;
     const resolvedAddressLine = usingAddress
       ? pickupAddressLine.trim()
       : (resolvedShop?.address ?? '').trim();
     const resolvedPostcode = usingAddress
-      ? profilePostcode
+      ? pickupPostcode ?? ''
       : (resolvedShop?.postcode ?? '').trim();
 
     if (!normalizedItemName || !normalizedCategory || !selectedCondition) {
@@ -522,8 +538,8 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
       return;
     }
 
-    if (usingAddress && !profilePostcode) {
-      setSubmitError('Your profile postcode is required for My Address pickup.');
+    if (usingAddress && !pickupPostcode) {
+      setPostcodeError(INVALID_POSTCODE_MESSAGE);
       return;
     }
 
@@ -576,6 +592,21 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
     try {
       setIsSubmitting(true);
       setSubmitError(null);
+      setPostcodeError(null);
+
+      if (usingAddress && pickupPostcode && needsProfilePostcodeSave(pickupPostcode, profilePostcode)) {
+        try {
+          setSavedPostcode(await saveProfilePostcode(pickupPostcode));
+        } catch (saveError) {
+          const fieldError = profilePostcodeFieldError(saveError);
+          if (fieldError) {
+            setPostcodeError(fieldError);
+            return;
+          }
+          // The item still carries this postcode; only the profile copy was not updated.
+          info('Postcode not saved', 'We will list your item, but your profile postcode was not updated.');
+        }
+      }
 
       const response = await apiRequest<unknown, CreateItemRequest>('/items', {
         method: 'POST',
@@ -917,14 +948,24 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
                 value={pickupAddressLine}
                 onChange={(event) => setPickupAddressLine(event.target.value)}
               />
-              <label className="text-sm font-semibold text-slate-700">Your profile postcode</label>
+              <label htmlFor="list-item-postcode" className="text-sm font-semibold text-slate-700">Your postcode</label>
               <input
+                id="list-item-postcode"
                 type="text"
-                readOnly
-                className={classNames(inputClassName, 'bg-slate-100 text-slate-600')}
-                value={user?.postcode ?? ''}
-                placeholder="No postcode on profile"
+                autoComplete="postal-code"
+                className={inputClassName}
+                value={pickupPostcodeInput ?? savedPostcode ?? user?.postcode ?? ''}
+                onChange={(event) => {
+                  setPickupPostcodeInput(event.target.value);
+                  setPostcodeError(null);
+                }}
+                placeholder="e.g., E16 2RD"
+                aria-invalid={postcodeError ? true : undefined}
+                aria-describedby={postcodeError ? 'list-item-postcode-error' : undefined}
               />
+              {postcodeError ? (
+                <p id="list-item-postcode-error" role="alert" className="text-sm text-rose-600">{postcodeError}</p>
+              ) : null}
             </div>
           ) : (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">
