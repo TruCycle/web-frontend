@@ -98,5 +98,13 @@ test('pages use the shared handoff predicates', () => {
   assert.match(collectedPage, /Confirm collection/)
 
   assert.match(listItem, /from '@\/features\/items\/lib\/handoffQr'/)
-  assert.match(listItem, /showsHandoffQr\(createdPickupOption\)/)
+  // Both the QR card and the "Save QR Code" button sit behind the predicate.
+  assert.equal(listItem.match(/showsHandoffQr\(createdPickupOption\) \? \(/g)?.length, 2)
+  assert.match(listItem, /showsHandoffQr\(createdPickupOption\) \? \([\s\S]{0,400}Save QR Code/)
+})
+
+test('support FAQ no longer tells home-pickup users to use a QR flow', () => {
+  const faq = fs.readFileSync(new URL('../src/features/support/ui/SupportFaqPage.tsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(faq, /use the provided QR flow at handoff/)
+  assert.match(faq, /For home pickup, the collector taps Confirm collection/)
 })
