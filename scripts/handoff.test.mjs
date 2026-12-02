@@ -118,7 +118,7 @@ function guardedBy(node, flag, tree) {
         (current.whenTrue === node || current.whenTrue.pos <= node.pos && node.end <= current.whenTrue.end)) return true
     if (ts.isBinaryExpression(current) && current.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
         current.left.getText(tree).split(/\s*&&\s*/)[0] === flag) return true
-    if (ts.isIfStatement(current) && current.expression.getText(tree) === flag) return true
+    if (ts.isIfStatement(current) && current.expression.getText(tree).split(/\s*&&\s*/)[0] === flag) return true
   }
   return false
 }
@@ -150,18 +150,54 @@ test('flag off: every handoff entry point in existing screens sits behind the fl
   assert.equal(entryPoints, 6)
 })
 
-test('flag off: main.tsx only captures a handoff token behind the flag', () => {
-  const tree = parse('src/main.tsx')
-  let calls = 0
+function captureCalls(relative) {
+  const tree = parse(relative)
+  const calls = []
   const visit = (node) => {
-    if (ts.isCallExpression(node) && node.expression.getText(tree) === 'captureHandoffTokenFromLocation') {
-      calls++
-      assert.ok(guardedBy(node, 'env.enableHandoffV2', tree))
-    }
+    if (ts.isCallExpression(node) && node.expression.getText(tree) === 'captureHandoffTokenFromLocation') calls.push({ node, tree })
     ts.forEachChild(node, visit)
   }
   visit(tree)
-  assert.equal(calls, 1)
+  return calls
+}
+
+test('the fragment capture module is imported first in main.tsx, before App or any SDK', () => {
+  const imports = parse('src/main.tsx').statements.filter(ts.isImportDeclaration).map((node) => node.moduleSpecifier.text)
+  assert.equal(imports[0], '@/app/handoffCapture')
+  assert.ok(imports.indexOf('@/app/App') > 0)
+  assert.equal(captureCalls('src/main.tsx').length, 0)
+  const calls = captureCalls('src/app/handoffCapture.ts')
+  assert.equal(calls.length, 1)
+  assert.ok(guardedBy(calls[0].node, 'env.enableHandoffV2', calls[0].tree))
+  // Everything the capture module pulls in, transitively, must be plain handoff/env code.
+  const seen = new Set()
+  const walk = (relative) => {
+    if (seen.has(relative)) return
+    seen.add(relative)
+    for (const statement of parse(relative).statements) {
+      if (!ts.isImportDeclaration(statement)) continue
+      const name = statement.moduleSpecifier.text
+      assert.ok(name.startsWith('@/') || name.startsWith('.'), relative + ' imports package ' + name)
+      const base = name.startsWith('@/') ? path.join(src, name.slice(2)) : path.resolve(path.dirname(path.join(root, relative)), name)
+      walk(path.relative(root, base + '.ts'))
+    }
+  }
+  walk('src/app/handoffCapture.ts')
+  assert.deepEqual([...seen].sort(), [
+    'src/app/handoffCapture.ts',
+    'src/features/handoff/lib/handoffLink.ts',
+    'src/features/handoff/lib/handoffPending.ts',
+    'src/shared/lib/config/env.ts',
+  ])
+})
+
+test('the capture module strips the fragment only when the flag is on', () => {
+  for (const flag of [false, true]) {
+    const target = fakeWindow(handoffUrl)
+    harness({ stubs: { '@/shared/lib/config/env': envStub(flag) }, globals: { window: target } }).load('src/app/handoffCapture.ts')
+    assert.deepEqual(target.replaced.map((entry) => entry.next), flag ? ['/handoff'] : [])
+    assert.equal(target.sessionStorage.values.size, flag ? 1 : 0)
+  }
 })
 
 test('flag off: the staging route inventory has no /handoff route', async () => {
@@ -214,6 +250,9 @@ test('only a TruCycle /handoff link with a fragment token is accepted from a sca
   assert.equal(parseHandoffQr(handoffUrl), token)
   assert.equal(parseHandoffQr('  https://www.trucycle.co.uk/handoff/#' + token + ' '), token)
   assert.equal(parseHandoffQr('https://web-staging.example.test/handoff#' + token, 'https://web-staging.example.test'), token)
+  assert.equal(parseHandoffQr('http://localhost:5173/handoff#' + token, 'http://localhost:5173'), token)
+  // The same-origin branch still needs http(s).
+  assert.equal(parseHandoffQr('ftp://files.example.test/handoff#' + token, 'ftp://files.example.test'), null)
   for (const invalid of [
     'abcdef12-1234-1234-1234-1234567890ab',
     'https://trucycle.co.uk/items/abcdef12-1234-1234-1234-1234567890ab',
@@ -236,17 +275,21 @@ test('only a TruCycle /handoff link with a fragment token is accepted from a sca
   ]) assert.equal(parseHandoffQr(invalid, 'https://web-staging.example.test'), null, invalid)
 })
 
-test('handoff actions need an approved claim on an exchange or donate item', () => {
+test('handoff actions need an approved claim on an exchange item; donate items are excluded', () => {
   const { canShowHandoffCode, canScanToCollect } = harness().load('src/features/handoff/lib/handoffEligibility.ts')
   const listing = (pickupOption, claimStatus, claims = []) => ({ pickupOption, claimStatus, claims })
   assert.equal(canShowHandoffCode(listing('exchange', 'approved')), true)
-  assert.equal(canShowHandoffCode(listing('Donate', null, [{ status: 'APPROVED' }])), true)
+  assert.equal(canShowHandoffCode(listing('Exchange', null, [{ status: 'APPROVED' }])), true)
+  // Donate items keep the shop drop-off QR; B3 binds their tokens to the shop.
+  assert.equal(canShowHandoffCode(listing('donate', 'approved', [{ status: 'approved' }])), false)
+  assert.equal(canShowHandoffCode(listing('donor', 'approved')), false)
   assert.equal(canShowHandoffCode(listing('exchange', 'pending_approval', [{ status: 'pending_approval' }])), false)
   assert.equal(canShowHandoffCode(listing('exchange', 'complete')), false)
   assert.equal(canShowHandoffCode(listing('recycle', 'approved')), false)
   const claim = (claimStatus, pickupOption) => ({ claimStatus, item: { pickupOption } })
   assert.equal(canScanToCollect(claim('approved', 'exchange')), true)
-  assert.equal(canScanToCollect(claim('approved', 'donate')), true)
+  assert.equal(canScanToCollect(claim('approved', 'donate')), false)
+  assert.equal(canScanToCollect(claim('approved', 'donor')), false)
   assert.equal(canScanToCollect(claim('pending_approval', 'exchange')), false)
   assert.equal(canScanToCollect(claim('completed', 'donate')), false)
 })
@@ -291,12 +334,14 @@ test('capture ignores other routes, strips bad fragments and survives blocked st
   assert.equal(pending.readPendingHandoffToken(blocked), null)
 })
 
-test('a pending token expires after 30 minutes and malformed records are dropped', () => {
+test('a pending token lives as long as the longest server token (1 hour) and malformed records are dropped', () => {
   const pending = harness().load('src/features/handoff/lib/handoffPending.ts')
+  // B3 caps HANDOFF_TOKEN_TTL_SECONDS at 3600; the local copy must never expire first.
+  assert.equal(pending.PENDING_HANDOFF_MAX_AGE_MS, 3_600_000)
   const storage = new MemoryStorage()
   assert.equal(pending.savePendingHandoffToken(token, storage, 1_000), true)
-  assert.equal(pending.readPendingHandoffToken(storage, 1_000 + 29 * 60_000), token)
-  assert.equal(pending.readPendingHandoffToken(storage, 1_000 + 30 * 60_000), null)
+  assert.equal(pending.readPendingHandoffToken(storage, 1_000 + 59 * 60_000), token)
+  assert.equal(pending.readPendingHandoffToken(storage, 1_000 + 60 * 60_000), null)
   assert.equal(storage.values.size, 0)
   storage.setItem('tc_handoff_pending', '{"token":"x y z","savedAt":1}')
   assert.equal(pending.readPendingHandoffToken(storage, 2), null)
@@ -404,9 +449,11 @@ test('a token response whose QR would not be the handoff link is refused', async
   }
   h.transport(async () => response(201, { status: 'success', message: 'ok', data: valid }))
   assert.equal((await api.createHandoffToken('item-1')).token, token)
-  // The QR still shows if a code falls outside the typed alphabet; only typing it is affected.
-  h.transport(async () => response(201, { ...valid, code: 'abc2o4' }))
-  assert.equal((await api.createHandoffToken('item-1')).code, 'ABC2O4')
+  // Codes must use the shared (B3) alphabet: L is fine, O is not.
+  h.transport(async () => response(201, { ...valid, code: 'abc2l4' }))
+  assert.equal((await api.createHandoffToken('item-1')).code, 'ABC2L4')
+  h.transport(async () => response(201, { ...valid, code: 'ABC2O4' }))
+  await assert.rejects(api.createHandoffToken('item-1'), { name: 'HandoffResponseError' })
 })
 
 test('POST /handoff/complete sends {token} or {item_id, code} and shares a double submit', async () => {
@@ -502,4 +549,86 @@ test('the QR image is a local SVG data URL with no external reference', () => {
   const svg = qrSvg(handoffUrl)
   assert.doesNotMatch(svg.replace('http://www.w3.org/2000/svg', ''), /https?:|href/)
   assert.ok(!svg.includes(token))
+})
+
+test('the QR encoder matches reference matrices from node-qrcode module for module', () => {
+  const { encodeQr } = harness().load('src/shared/lib/qr/qrEncode.ts')
+  const { vectors } = JSON.parse(fs.readFileSync(path.join(root, 'scripts/fixtures/qr-reference.json'), 'utf8'))
+  assert.deepEqual(vectors.map((vector) => vector.version), [1, 2, 5, 7])
+  for (const { text, mask, version, rows } of vectors) {
+    const matrix = encodeQr(text, { mask })
+    assert.equal(matrix.length, version * 4 + 17)
+    // Array.from keeps the result in this realm (the module runs in a vm context).
+    const actual = Array.from(matrix, (row) => BigInt('0b' + Array.from(row, (dark) => (dark ? '1' : '0')).join('')).toString(16).padStart(Math.ceil(row.length / 4), '0'))
+    assert.deepEqual(actual, rows, 'version ' + version + ' mask ' + mask)
+  }
+})
+
+test('the QR encoder source has no identifier Tailwind would emit as a class', () => {
+  assert.doesNotMatch(fs.readFileSync(path.join(src, 'shared/lib/qr/qrEncode.ts'), 'utf8'), /\binvert\b/)
+})
+
+// ---------------------------------------------------------------- review follow-ups
+
+test('timeouts, 5xx, unreadable responses and network failures make a later 410 read as "may already be complete"', () => {
+  const h = apiHarness()
+  const { classifyHandoffError, isUncertainFailure, HandoffResponseError } = h.load('src/features/handoff/lib/handoffErrors.ts')
+  const { ApiError } = h.load('src/shared/types/network.ts')
+  const { RequestTimeoutError } = h.load('src/shared/lib/api/client.ts')
+  for (const error of [new RequestTimeoutError(), new ApiError('x', 502), new HandoffResponseError(), new TypeError('Failed to fetch')]) {
+    assert.equal(isUncertainFailure(classifyHandoffError(error)), true, String(error))
+  }
+  for (const failure of ['wrong-account', 'expired-or-used', 'not-found', 'conflict', 'rate-limited', 'invalid-request', 'unavailable', 'signed-out', 'retry']) {
+    assert.equal(isUncertainFailure(failure), false, failure)
+  }
+  for (const relative of ['src/features/handoff/ui/HandoffPage.tsx', 'src/features/handoff/ui/HandoffScanDialog.tsx']) {
+    const source = fs.readFileSync(path.join(root, relative), 'utf8')
+    assert.match(source, /if \(isUncertainFailure\(failure\)\) uncertain\.current = true/, relative)
+    assert.doesNotMatch(source, /failure === 'timeout'/, relative)
+  }
+})
+
+test('/handoff never completes on load: a signed-in collector must tap to confirm first', () => {
+  const { handoffPageScreen: screen, shouldSendHandoff: send } = harness().load('src/features/handoff/lib/handoffPageState.ts')
+  const base = { isBootstrapping: false, isSessionUnavailable: false, isEnabled: true, hasToken: true, isAuthenticated: true, confirmed: false, outcome: { phase: 'pending' } }
+  assert.equal(screen(base), 'confirm')
+  assert.equal(send(base), false)
+  assert.equal(screen({ ...base, confirmed: true }), 'completing')
+  assert.equal(send({ ...base, confirmed: true }), true)
+  assert.equal(screen({ ...base, isAuthenticated: false }), 'sign-in')
+  assert.equal(send({ ...base, isAuthenticated: false, confirmed: true }), false)
+  assert.equal(screen({ ...base, hasToken: false }), 'no-token')
+  assert.equal(screen({ ...base, isEnabled: false }), 'unavailable')
+  assert.equal(screen({ ...base, isBootstrapping: true, confirmed: true }), 'checking-session')
+  assert.equal(send({ ...base, isBootstrapping: true, confirmed: true }), false)
+  assert.equal(screen({ ...base, hasToken: false, outcome: { phase: 'completed' } }), 'completed')
+  const failed = (failure) => ({ ...base, confirmed: true, outcome: { phase: 'failed', failure, afterUncertainAttempt: false } })
+  assert.equal(screen(failed('expired-or-used')), 'failed')
+  assert.equal(send(failed('expired-or-used')), false)
+  assert.equal(screen(failed('signed-out')), 'completing')
+  assert.equal(send(failed('signed-out')), false)
+  const page = fs.readFileSync(path.join(src, 'features/handoff/ui/HandoffPage.tsx'), 'utf8')
+  assert.match(page, /const sendNow = shouldSendHandoff\(pageInput\)/)
+  assert.match(page, /if \(!token \|\| !sendNow \|\| settled\.current\) return/)
+  assert.match(page, /I’ve received the item/)
+})
+
+test('after sign-up or sign-in lands on the dashboard, a pending handoff resumes at /handoff', () => {
+  const load = (flag, stored) => {
+    const storage = new MemoryStorage()
+    const h = harness({ stubs: { '@/shared/lib/config/env': envStub(flag) }, globals: { window: { sessionStorage: storage } } })
+    if (stored) h.load('src/features/handoff/lib/handoffPending.ts').savePendingHandoffToken(token, storage)
+    return h.load('src/features/handoff/lib/handoffReturn.ts').withPendingHandoff
+  }
+  assert.equal(load(true, true)('/dashboard'), '/handoff')
+  assert.equal(load(true, false)('/dashboard'), '/dashboard')
+  assert.equal(load(true, true)('/messages'), '/messages')
+  assert.equal(load(false, true)('/dashboard'), '/dashboard')
+  const login = fs.readFileSync(path.join(src, 'features/auth/ui/LoginPage.tsx'), 'utf8')
+  assert.match(login, /const redirectTo = withPendingHandoff\(authReturnPath\(location\.state\)\)/)
+  const signup = fs.readFileSync(path.join(src, 'features/auth/ui/SignupPage.tsx'), 'utf8')
+  assert.match(signup, /const redirectTo = withPendingHandoff\('\/dashboard'\)/)
+  assert.match(signup, /useGoogleOneTap\(\{ redirectTo, context: 'signup' \}\)/)
+  assert.match(signup, /<GoogleSignInButton redirectTo=\{redirectTo\}/)
+  assert.doesNotMatch(signup, /redirectTo="\/dashboard"/)
 })

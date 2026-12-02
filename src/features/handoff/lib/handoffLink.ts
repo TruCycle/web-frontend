@@ -28,7 +28,7 @@ export function tokenFromHash(hash: string): string | null {
 export function parseHandoffQr(payload: string, currentOrigin?: string): string | null {
   let url: URL
   try { url = new URL(payload.trim()) } catch { return null }
-  const sameOrigin = Boolean(currentOrigin) && url.origin === currentOrigin
+  const sameOrigin = Boolean(currentOrigin) && (url.protocol === 'https:' || url.protocol === 'http:') && url.origin === currentOrigin
   const production = url.protocol === 'https:' && productionHosts.includes(url.hostname) && url.port === ''
   if (!sameOrigin && !production) return null
   if (url.username || url.password || url.search || !isHandoffPath(url.pathname)) return null

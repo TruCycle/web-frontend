@@ -1,5 +1,8 @@
-// Which rows offer the D1 handoff actions. Both need an approved claim.
-const handoffPickupOptions = new Set(['exchange', 'donate', 'donor'])
+// Which rows offer the D1 handoff actions. Both need an approved claim on an
+// exchange (home pickup) item. Donate items keep the shop drop-off QR: the
+// backend binds their tokens to the shop, and there is no shop redeem screen,
+// so a donate claimant would only ever see "wrong account".
+const handoffPickupOptions = new Set(['exchange'])
 const normalize = (value: string | null | undefined): string => (value ?? '').trim().toLowerCase()
 
 interface DonorListingInput {

@@ -5,7 +5,7 @@ import { CameraQrScanner, type CameraQrStatus } from '@/shared/ui/qr'
 import { completeHandoff } from '../api/handoffApi'
 import { isCompleteHandoffCode } from '../lib/handoffCode'
 import { handoffFailureMessage } from '../lib/handoffCopy'
-import { classifyHandoffError, type HandoffFailure } from '../lib/handoffErrors'
+import { classifyHandoffError, isUncertainFailure, type HandoffFailure } from '../lib/handoffErrors'
 import { parseHandoffQr } from '../lib/handoffLink'
 import type { HandoffCompleteRequest, HandoffCompletion } from '../types'
 import { HandoffCodeInput } from './HandoffCodeInput'
@@ -79,7 +79,7 @@ function HandoffScanBody({ itemId, itemTitle, onClose, onCompleted }: {
       // A renewed sign-in rejects the first send unsent; one automatic retry is safe.
       if (failure === 'retry' && !renewed) return submit(request, true)
       const afterUncertainAttempt = uncertain.current
-      if (failure === 'timeout') uncertain.current = true
+      if (isUncertainFailure(failure)) uncertain.current = true
       setSubmission({ phase: 'failed', failure, afterUncertainAttempt })
     }
   }

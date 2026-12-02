@@ -222,18 +222,18 @@ class Grid {
     for (let y = 0; y < this.size; y++) {
       for (let x = 0; x < this.size; x++) {
         if (this.reserved[y][x]) continue
-        let invert: boolean
+        let flipModule: boolean
         switch (mask) {
-          case 0: invert = (x + y) % 2 === 0; break
-          case 1: invert = y % 2 === 0; break
-          case 2: invert = x % 3 === 0; break
-          case 3: invert = (x + y) % 3 === 0; break
-          case 4: invert = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; break
-          case 5: invert = ((x * y) % 2) + ((x * y) % 3) === 0; break
-          case 6: invert = (((x * y) % 2) + ((x * y) % 3)) % 2 === 0; break
-          default: invert = (((x + y) % 2) + ((x * y) % 3)) % 2 === 0; break
+          case 0: flipModule = (x + y) % 2 === 0; break
+          case 1: flipModule = y % 2 === 0; break
+          case 2: flipModule = x % 3 === 0; break
+          case 3: flipModule = (x + y) % 3 === 0; break
+          case 4: flipModule = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; break
+          case 5: flipModule = ((x * y) % 2) + ((x * y) % 3) === 0; break
+          case 6: flipModule = (((x * y) % 2) + ((x * y) % 3)) % 2 === 0; break
+          default: flipModule = (((x + y) % 2) + ((x * y) % 3)) % 2 === 0; break
         }
-        if (invert) this.modules[y][x] = !this.modules[y][x]
+        if (flipModule) this.modules[y][x] = !this.modules[y][x]
       }
     }
   }
@@ -281,11 +281,13 @@ class Grid {
   }
 }
 
-export function encodeQr(text: string): QrMatrix {
+/** `mask` (0-7) fixes the mask pattern; by default the lowest-penalty mask is used. */
+export function encodeQr(text: string, options: { readonly mask?: number } = {}): QrMatrix {
   const { version, codewords } = encodeData(new TextEncoder().encode(text))
   const allCodewords = addErrorCorrection(version, codewords)
   let best: { score: number; modules: boolean[][] } | null = null
-  for (let mask = 0; mask < 8; mask++) {
+  const masks = options.mask === undefined ? [0, 1, 2, 3, 4, 5, 6, 7] : [options.mask]
+  for (const mask of masks) {
     const grid = new Grid(version)
     grid.drawFunctionPatterns()
     grid.drawCodewords(allCodewords)

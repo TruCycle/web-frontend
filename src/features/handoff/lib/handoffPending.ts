@@ -3,7 +3,12 @@ import { isHandoffPath, isHandoffToken, tokenFromHash } from './handoffLink'
 // A scanned link's token waits in sessionStorage (this tab only) while the
 // visitor signs in. It is never put in a sign-in URL, router state or a log.
 const storageKey = 'tc_handoff_pending'
-const maxAgeMs = 30 * 60 * 1000
+// Tokens are opaque, so the collector's tab can't read their expiry. Keep the
+// pending token for the backend's longest possible token life (B3
+// HANDOFF_TOKEN_TTL_SECONDS is capped at 3600 s); the server still rejects an
+// expired token with 410.
+export const PENDING_HANDOFF_MAX_AGE_MS = 60 * 60 * 1000
+const maxAgeMs = PENDING_HANDOFF_MAX_AGE_MS
 
 interface StorageLike {
   getItem(key: string): string | null

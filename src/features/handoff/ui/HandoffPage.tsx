@@ -8,18 +8,14 @@ import { SessionUnavailable } from '@/shared/ui/auth/SessionUnavailable'
 import { completeHandoff } from '../api/handoffApi'
 import { useHandoffV2 } from '../hooks/useHandoffV2'
 import { handoffFailureMessage } from '../lib/handoffCopy'
-import { classifyHandoffError, type HandoffFailure } from '../lib/handoffErrors'
+import { classifyHandoffError, isUncertainFailure, type HandoffFailure } from '../lib/handoffErrors'
 import { HANDOFF_PATH } from '../lib/handoffLink'
+import { handoffPageScreen, shouldSendHandoff, type HandoffOutcome } from '../lib/handoffPageState'
 import {
   captureHandoffTokenFromLocation,
   clearPendingHandoffToken,
   readPendingHandoffToken,
 } from '../lib/handoffPending'
-
-type Outcome =
-  | { readonly phase: 'pending' }
-  | { readonly phase: 'completed' }
-  | { readonly phase: 'failed'; readonly failure: HandoffFailure; readonly afterUncertainAttempt: boolean }
 
 // Outcomes where a retry with the same token can still succeed keep the token.
 const keepsToken = new Set<HandoffFailure>(['signed-out', 'wrong-account', 'retry', 'timeout', 'rate-limited', 'error', 'invalid-response'])
@@ -38,7 +34,8 @@ export default function HandoffPage() {
   const isEnabled = useHandoffV2()
   const [token] = useState(readToken)
   const [attempt, setAttempt] = useState(0)
-  const [outcome, setOutcome] = useState<Outcome>({ phase: 'pending' })
+  const [confirmed, setConfirmed] = useState(false)
+  const [outcome, setOutcome] = useState<HandoffOutcome>({ phase: 'pending' })
   const renewedOnce = useRef(false)
   const uncertain = useRef(false)
   // Once a request settles, never resend the same single-use token on a re-render
@@ -46,8 +43,11 @@ export default function HandoffPage() {
   const settled = useRef(false)
   const handled = useRef<Promise<unknown> | null>(null)
 
+  const pageInput = { isBootstrapping, isSessionUnavailable, isEnabled, hasToken: Boolean(token), isAuthenticated, confirmed, outcome }
+  const sendNow = shouldSendHandoff(pageInput)
+
   useEffect(() => {
-    if (!token || !isAuthenticated || !isEnabled || settled.current) return
+    if (!token || !sendNow || settled.current) return
     // Re-runs (StrictMode, a session re-check) share the in-flight request;
     // its result is handled once, even if this effect has since been cleaned up.
     const request = completeHandoff({ token })
@@ -71,19 +71,20 @@ export default function HandoffPage() {
         }
         settled.current = true
         const afterUncertainAttempt = uncertain.current
-        if (failure === 'timeout') uncertain.current = true
+        if (isUncertainFailure(failure)) uncertain.current = true
         setOutcome({ phase: 'failed', failure, afterUncertainAttempt })
       },
     )
-  }, [token, isAuthenticated, isEnabled, attempt, logout])
+  }, [token, sendNow, attempt, logout])
 
-  if (isBootstrapping) return <LoadingState variant="page" label="Checking session" />
-  if (isSessionUnavailable) return <SessionUnavailable />
-
-  if (!isEnabled) {
-    return <HandoffScreen {...handoffFailureMessage('unavailable', 'collector')} />
+  const screen = handoffPageScreen(pageInput)
+  if (screen === 'checking-session') return <LoadingState variant="page" label="Checking session" />
+  if (screen === 'session-unavailable') return <SessionUnavailable />
+  if (screen === 'unavailable') return <HandoffScreen {...handoffFailureMessage('unavailable', 'collector')} />
+  if (screen === 'completed') {
+    return <HandoffScreen title="Collection complete" body="The handoff is done and the item is marked as collected. Thanks for giving it another life." />
   }
-  if (!token && outcome.phase !== 'completed') {
+  if (screen === 'no-token') {
     return (
       <HandoffScreen
         title="No handoff code found"
@@ -91,11 +92,18 @@ export default function HandoffPage() {
       />
     )
   }
-  if (!isAuthenticated) return <Navigate replace to="/login" state={signInState} />
-  if (outcome.phase === 'pending' || (outcome.phase === 'failed' && outcome.failure === 'signed-out')) return <LoadingState variant="page" label="Completing handoff" />
-  if (outcome.phase === 'completed') {
-    return <HandoffScreen title="Collection complete" body="The handoff is done and the item is marked as collected. Thanks for giving it another life." />
+  if (screen === 'sign-in') return <Navigate replace to="/login" state={signInState} />
+  if (screen === 'confirm') {
+    return (
+      <HandoffScreen
+        title="Confirm you’ve received the item"
+        body="Only confirm once the donor has handed the item to you. This completes the collection."
+      >
+        <Button variant="primary" onClick={() => setConfirmed(true)}>I’ve received the item</Button>
+      </HandoffScreen>
+    )
   }
+  if (screen === 'completing' || outcome.phase !== 'failed') return <LoadingState variant="page" label="Completing handoff" />
 
   const message = handoffFailureMessage(outcome.failure, 'collector', { afterUncertainAttempt: outcome.afterUncertainAttempt })
   const canRetry = keepsToken.has(outcome.failure) && outcome.failure !== 'wrong-account'

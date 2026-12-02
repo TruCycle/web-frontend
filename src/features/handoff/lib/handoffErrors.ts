@@ -19,6 +19,15 @@ export class HandoffResponseError extends Error {
   constructor() { super('The handoff response could not be read.'); this.name = 'HandoffResponseError' }
 }
 
+/**
+ * Outcomes where the request may have reached the server and completed
+ * (timeout, 5xx, unreadable response, network failure). A later 410 then
+ * means "may already be complete", not "ask for a new code".
+ */
+export function isUncertainFailure(failure: HandoffFailure): boolean {
+  return failure === 'timeout' || failure === 'error' || failure === 'invalid-response'
+}
+
 /** Maps any thrown value to a screen. Raw status codes and bodies are never shown. */
 export function classifyHandoffError(error: unknown): HandoffFailure {
   if (error instanceof ActionRetryRequiredError) return 'retry'
