@@ -12,7 +12,7 @@ if (typeof crypto.subtle.timingSafeEqual !== 'function') {
 }
 
 const { default: worker } = await import('../workers/imgrc/worker.js')
-const { createRateLimiter, RATE_LIMIT_PER_MINUTE } = await import('../workers/imgrc/rate-limit.js')
+const { createRateLimiter } = await import('../workers/imgrc/rate-limit.js')
 
 // Synthetic test-only secrets; never real values.
 const SECRET = 'a'.repeat(64)
@@ -88,18 +88,50 @@ test('the constant-time fallback works where timingSafeEqual is absent', async (
   }
 })
 
-test(`limits each IP to ${RATE_LIMIT_PER_MINUTE} requests a minute, before auth`, async () => {
+test('limits each IP to 120 authenticated requests a minute by default', async () => {
   const { env, calls } = fakeEnv()
   const ip = freshIp()
-  for (let i = 0; i < RATE_LIMIT_PER_MINUTE; i++) {
-    assert.equal((await worker.fetch(visionRequest({ ip, token: WRONG }), env)).status, 401)
+  for (let i = 0; i < 120; i++) {
+    assert.equal((await worker.fetch(visionRequest({ ip, token: SECRET }), env)).status, 200, `request ${i + 1}`)
   }
   const limited = await worker.fetch(visionRequest({ ip, token: SECRET }), env)
   assert.equal(limited.status, 429)
   assert.ok(Number(limited.headers.get('Retry-After')) >= 1)
-  assert.equal(calls.length, 0)
+  assert.equal(calls.length, 120)
   // Another client is unaffected.
   assert.equal((await worker.fetch(visionRequest({ token: SECRET }), env)).status, 200)
+})
+
+test('unauthenticated floods do not use up the budget of a caller on the same IP', async () => {
+  const keys = []
+  const { env, calls } = fakeEnv({ VISION_RATE_LIMITER: { limit: async ({ key }) => { keys.push(key); return { success: true } } } })
+  const ip = freshIp()
+  for (let i = 0; i < 500; i++) {
+    assert.equal((await worker.fetch(visionRequest({ ip, token: WRONG }), env)).status, 401, `bad request ${i + 1}`)
+  }
+  assert.equal((await worker.fetch(visionRequest({ ip }), env)).status, 401)
+  // The shared binding is not consulted for requests that fail auth.
+  assert.deepEqual(keys, [])
+  assert.equal((await worker.fetch(visionRequest({ ip, token: SECRET }), env)).status, 200)
+  assert.equal(calls.length, 1)
+})
+
+test('VISION_RATE_LIMIT_PER_MINUTE sets the per-IP limit', async () => {
+  const { env } = fakeEnv({ VISION_RATE_LIMIT_PER_MINUTE: '3' })
+  const ip = freshIp()
+  for (let i = 0; i < 3; i++) assert.equal((await worker.fetch(visionRequest({ ip, token: SECRET }), env)).status, 200)
+  assert.equal((await worker.fetch(visionRequest({ ip, token: SECRET }), env)).status, 429)
+})
+
+test('an invalid VISION_RATE_LIMIT_PER_MINUTE falls back to 120', async () => {
+  for (const value of ['', '0', '-5', '2.5', 'abc', '1e3', '1000000']) {
+    const { env } = fakeEnv({ VISION_RATE_LIMIT_PER_MINUTE: value })
+    const ip = freshIp()
+    for (let i = 0; i < 120; i++) {
+      assert.equal((await worker.fetch(visionRequest({ ip, token: SECRET }), env)).status, 200, `value ${JSON.stringify(value)}, request ${i + 1}`)
+    }
+    assert.equal((await worker.fetch(visionRequest({ ip, token: SECRET }), env)).status, 429, `value ${JSON.stringify(value)}`)
+  }
 })
 
 test('honours the optional shared rate-limit binding', async () => {
@@ -125,4 +157,58 @@ test('token bucket refills over time and bounds its key count', () => {
   assert.equal(limiter.take('a').allowed, false)
   for (const key of ['b', 'c', 'd', 'e']) limiter.take(key)
   assert.equal(limiter.size, 3)
+})
+
+test('a clock that goes backwards does not drain the bucket', () => {
+  let now = 60_000
+  const limiter = createRateLimiter({ limit: 2, windowMs: 60_000, now: () => now })
+  assert.equal(limiter.take('a').allowed, true)
+  now = 0
+  assert.equal(limiter.take('a').allowed, true)
+  assert.equal(limiter.take('a').allowed, false)
+  // Back to the original time: no refill is owed for the backwards jump.
+  now = 60_000
+  assert.equal(limiter.take('a').allowed, false)
+  now = 90_000
+  assert.equal(limiter.take('a').allowed, true)
+})
+
+test('a non-finite clock reading does not poison the bucket', () => {
+  let now = 0
+  const limiter = createRateLimiter({ limit: 2, windowMs: 60_000, now: () => now })
+  assert.equal(limiter.take('a').allowed, true)
+  now = Number.NaN
+  const during = limiter.take('a')
+  assert.equal(during.allowed, true)
+  const denied = limiter.take('a')
+  assert.equal(denied.allowed, false)
+  assert.ok(Number.isFinite(denied.retryAfterSeconds) && denied.retryAfterSeconds >= 1)
+  now = 60_000
+  assert.equal(limiter.take('a').allowed, true)
+  now = Number.POSITIVE_INFINITY
+  limiter.take('fresh')
+  now = 120_000
+  assert.equal(limiter.take('fresh').allowed, true)
+})
+
+test('a huge forward clock jump refills at most one full bucket', () => {
+  let now = 0
+  const limiter = createRateLimiter({ limit: 2, windowMs: 60_000, now: () => now })
+  limiter.take('a')
+  limiter.take('a')
+  now = 1e15
+  assert.equal(limiter.take('a').allowed, true)
+  assert.equal(limiter.take('a').allowed, true)
+  assert.equal(limiter.take('a').allowed, false)
+})
+
+test('Vision Worker deploy scripts use one exact wrangler version', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { scripts } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+  assert.match(scripts['vision:wrangler'] ?? '', /^npx --yes wrangler@\d+\.\d+\.\d+$/)
+  for (const name of ['vision:deploy', 'vision:deploy:staging']) {
+    assert.match(scripts[name] ?? '', /^npm run vision:wrangler -- deploy --config workers\/imgrc\/wrangler\.toml/, name)
+  }
+  assert.match(scripts['vision:deploy:staging'], / --env staging$/)
+  assert.doesNotMatch(scripts['vision:deploy'], /--env/)
 })

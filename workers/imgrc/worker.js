@@ -1,9 +1,13 @@
 /**
  * TruCycle Vision Worker
- * Cloudflare Worker — deploy via `wrangler deploy` (see PR notes; not auto-deployed)
+ * Cloudflare Worker — deploy with `npm run vision:deploy` (pinned wrangler; see the
+ * PR notes; not auto-deployed)
  *
  * Required secret: VISION_WORKER_SECRET (64 lowercase hex chars), the same
  * value as the API's VISION_WORKER_SECRET. Requests need `Authorization: Bearer <secret>`.
+ *
+ * Optional variable: VISION_RATE_LIMIT_PER_MINUTE, authenticated requests per
+ * client IP per minute (whole number 1 to 10000; default 120).
  *
  * Required binding in wrangler.toml:
  *   [ai]
@@ -15,14 +19,21 @@
  *   - Better JSON instruction-following than LLaVA 1.5
  */
 
-import { createRateLimiter } from './rate-limit.js'
+import { createRateLimiter, parseRateLimit } from './rate-limit.js'
 
 const MODEL = '@cf/meta/llama-3.2-11b-vision-instruct'
 
-// Per client IP, per isolate: 60 requests a minute, refilled continuously.
-// The API is the only intended caller, so this must stay above its aggregate
-// budget (VISION_REQUESTS_PER_MINUTE=30 per API process).
-const rateLimiter = createRateLimiter()
+// Per client IP, per isolate, refilled continuously: VISION_RATE_LIMIT_PER_MINUTE
+// authenticated requests a minute (default 120). The API is the only intended
+// caller and all its replicas share one egress IP, so this must stay above its
+// aggregate budget (VISION_REQUESTS_PER_MINUTE=30 per API process, times replicas).
+let rateLimiter = null
+
+function limiterFor(env) {
+  const limit = parseRateLimit(env.VISION_RATE_LIMIT_PER_MINUTE)
+  if (!rateLimiter || rateLimiter.limit !== limit) rateLimiter = createRateLimiter({ limit })
+  return rateLimiter
+}
 
 // 1.5 MB hard limit — Workers can't resize images and spreading a 3MB
 // Uint8Array into a number[] easily exceeds the thread memory ceiling
@@ -82,7 +93,7 @@ async function checkRateLimit(request, env) {
       // Fall back to the in-isolate limiter below.
     }
   }
-  return rateLimiter.take(key)
+  return limiterFor(env).take(key)
 }
 
 /**
@@ -144,11 +155,9 @@ export default {
     if (request.method !== 'POST') {
       return json({ error: 'Method not allowed' }, 405)
     }
-    // Limit before any secret check or body read, so floods stay cheap.
-    const rate = await checkRateLimit(request, env)
-    if (!rate.allowed) {
-      return json({ error: 'Too many requests' }, 429, { 'Retry-After': String(rate.retryAfterSeconds) })
-    }
+    // Auth comes before the per-IP limit, so unauthenticated floods can't use up
+    // the budget of the API, which may share their egress IP. Both checks are
+    // cheap and run before the body is read.
     const secret = env.VISION_WORKER_SECRET
     if (typeof secret !== 'string' || !/^[0-9a-f]{64}$/.test(secret)) {
       return json({ error: 'Image analysis is unavailable' }, 503)
@@ -156,6 +165,10 @@ export default {
     const bearer = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('Authorization') ?? '')
     if (!bearer || !constantTimeEqual(bearer[1], secret)) {
       return json({ error: 'Unauthorized' }, 401)
+    }
+    const rate = await checkRateLimit(request, env)
+    if (!rate.allowed) {
+      return json({ error: 'Too many requests' }, 429, { 'Retry-After': String(rate.retryAfterSeconds) })
     }
 
     if (!env.AI) {
