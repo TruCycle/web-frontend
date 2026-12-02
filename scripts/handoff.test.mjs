@@ -197,8 +197,12 @@ test('typed code is uppercased, filtered to the unambiguous alphabet and capped 
   assert.equal(normalize('abc234'), 'ABC234')
   assert.equal(normalize(' ab-c 2-34 '), 'ABC234')
   assert.equal(normalize('ABC2345678'), 'ABC234')
-  assert.equal(normalize('O0I1L'), '')
-  for (const confusable of '01ILO') assert.ok(!HANDOFF_CODE_ALPHABET.includes(confusable))
+  assert.equal(HANDOFF_CODE_ALPHABET, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789')
+  assert.equal(normalize('O0I1'), '')
+  for (const confusable of '01IO') assert.ok(!HANDOFF_CODE_ALPHABET.includes(confusable))
+  // B3 codes include L.
+  assert.equal(normalize('kl-m 234'), 'KLM234')
+  assert.equal(complete('KLM234'), true)
   assert.equal(complete('ABC234'), true)
   assert.equal(complete('ABC23'), false)
   assert.equal(complete('abc234'), false)
@@ -224,6 +228,8 @@ test('only a TruCycle /handoff link with a fragment token is accepted from a sca
     'https://trucycle.co.uk/handoff',
     'https://trucycle.co.uk/handoff#short',
     'https://trucycle.co.uk/handoff#' + token + '<script>',
+    'https://trucycle.co.uk/handoff#' + token + 'x',
+    'https://trucycle.co.uk/handoff#' + token.slice(1) + '.',
     'https://trucycle.co.uk/other#' + token,
     'not a url',
     '',
@@ -309,18 +315,25 @@ function apiHarness(flag = true) {
   return h
 }
 
-test('every API outcome maps to a screen, and 404 means unavailable unless the API says NOT_FOUND', () => {
+test('every API outcome maps to a screen, and only an uncoded 404 means unavailable', () => {
   const h = apiHarness()
   const { classifyHandoffError: classify, HandoffResponseError } = h.load('src/features/handoff/lib/handoffErrors.ts')
   const { ApiError } = h.load('src/shared/types/network.ts')
   const { ActionRetryRequiredError, RequestTimeoutError } = h.load('src/shared/lib/api/client.ts')
   const cases = [
+    [new ApiError('x', 400, 'INVALID_REQUEST'), 'invalid-request'],
     [new ApiError('x', 401), 'signed-out'],
+    [new ApiError('x', 403, 'WRONG_ACCOUNT'), 'wrong-account'],
     [new ApiError('x', 403, 'WRONG_ACCOUNT'), 'wrong-account'],
     [new ApiError('x', 403), 'wrong-account'],
     [new ApiError('x', 404, 'NOT_FOUND'), 'not-found'],
+    [new ApiError('x', 404, 'SOMETHING_ELSE'), 'not-found'],
     [new ApiError('Cannot POST /handoff/complete', 404), 'unavailable'],
     [new ApiError('x', 409, 'CONFLICT'), 'conflict'],
+    [new ApiError('x', 409, 'CLAIM_NOT_APPROVED'), 'conflict'],
+    [new ApiError('x', 409, 'SHOP_UNAVAILABLE'), 'conflict'],
+    [new ApiError('x', 409, 'CLAIM_CONFLICT'), 'conflict'],
+    [new ApiError('x', 429, 'TOO_MANY_ATTEMPTS'), 'rate-limited'],
     [new ApiError('x', 410, 'EXPIRED_OR_USED'), 'expired-or-used'],
     [new ApiError('x', 429), 'rate-limited'],
     [new ApiError('x', 500), 'error'],
@@ -335,7 +348,7 @@ test('every API outcome maps to a screen, and 404 means unavailable unless the A
 
 test('no screen shows a status code, JSON or raw error text', () => {
   const { handoffFailureMessage } = harness().load('src/features/handoff/lib/handoffCopy.ts')
-  const failures = ['unavailable', 'signed-out', 'wrong-account', 'expired-or-used', 'not-found', 'conflict', 'rate-limited', 'retry', 'timeout', 'invalid-response', 'error']
+  const failures = ['unavailable', 'invalid-request', 'signed-out', 'wrong-account', 'expired-or-used', 'not-found', 'conflict', 'rate-limited', 'retry', 'timeout', 'invalid-response', 'error']
   for (const context of ['donor', 'collector']) {
     for (const failure of failures) {
       for (const afterUncertainAttempt of [false, true]) {
@@ -428,8 +441,11 @@ test('error bodies keep their code; a route-missing 404 hides the feature, NOT_F
   const availability = h.load('src/features/handoff/lib/handoffAvailability.ts')
   h.transport(async () => response(403, { code: 'WRONG_ACCOUNT', message: 'Wrong account' }))
   await assert.rejects(api.completeHandoff({ token }), (error) => error.statusCode === 403 && error.code === 'WRONG_ACCOUNT')
-  h.transport(async () => response(404, { code: 'NOT_FOUND', message: 'Not found' }))
-  await assert.rejects(api.completeHandoff({ itemId: 'item-1', code: 'ABC234' }), { statusCode: 404 })
+  for (const code of ['NOT_FOUND', 'ITEM_NOT_FOUND']) {
+    h.transport(async () => response(404, { status: 'error', code, message: 'Not found', data: null }))
+    await assert.rejects(api.completeHandoff({ itemId: 'item-1', code: 'ABC234' }), { statusCode: 404, code })
+    await assert.rejects(api.createHandoffToken('item-1'), { statusCode: 404, code })
+  }
   assert.equal(availability.isHandoffV2Enabled(), true)
   h.transport(async () => response(404, { status: 'error', message: 'Cannot POST /handoff/tokens', data: null }))
   await assert.rejects(api.createHandoffToken('item-1'), { statusCode: 404 })

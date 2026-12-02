@@ -33,7 +33,7 @@ export function HandoffCodeInput({ value, onChange, disabled = false }: HandoffC
         onChange={(event) => onChange(normalizeHandoffCodeInput(event.currentTarget.value))}
       />
       <p id={hintId} className="text-xs leading-5 text-slate-500">
-        Use the code on the donor&apos;s screen. Codes never use 0, O, 1, I or L.
+        Use the code on the donor&apos;s screen. Codes never use 0, O, 1 or I.
       </p>
     </div>
   )

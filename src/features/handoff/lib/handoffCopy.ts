@@ -22,6 +22,7 @@ export function handoffFailureMessage(
     switch (failure) {
       case 'unavailable': return { title: 'Handoff codes aren’t available yet', body: 'The collector can still use Confirm collection on their item.' }
       case 'signed-out': return { title: 'Sign in to continue', body: 'Your sign-in has ended. Sign in again to show the handoff code.' }
+      case 'invalid-request': return { title: 'This item can’t be handed over', body: 'Refresh your listings and try again.' }
       case 'wrong-account': return { title: 'Only the donor can show this code', body: 'Sign in with the account that listed this item.' }
       case 'not-found': return { title: 'No approved request found', body: 'This item has no approved request to hand over. Refresh your listings and try again.' }
       case 'conflict': return { title: 'This item can’t be handed over now', body: 'It may already be collected, or the request may have changed. Refresh your listings.' }
@@ -35,6 +36,7 @@ export function handoffFailureMessage(
   switch (failure) {
     case 'unavailable': return { title: 'Handoff codes aren’t available yet', body: 'You can still use Confirm collection on your item in My Selected Items.' }
     case 'signed-out': return { title: 'Sign in to continue', body: 'Your sign-in has ended. Sign in again and we’ll finish the handoff.' }
+    case 'invalid-request': return { title: 'That code doesn’t look right', body: 'Check the 6-character code with the donor and try again.' }
     case 'wrong-account': return {
       title: 'This code is for a different account',
       body: 'Only the person whose request the donor approved can collect with this code. If that’s you, sign out and sign in with the account you used to request the item. If you’re the donor, ask the collector to scan it instead.',

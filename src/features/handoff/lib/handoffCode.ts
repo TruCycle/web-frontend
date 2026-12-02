@@ -1,7 +1,6 @@
-// Typed fallback for the 6-character handoff code. The alphabet leaves out
-// characters people confuse when reading a code aloud (0/O, 1/I/L).
-// Keep in step with the backend's code generator (see PR open questions).
-export const HANDOFF_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+// Typed fallback for the 6-character handoff code. Matches the backend (B3)
+// generator exactly: 32 characters, leaving out 0, O, 1 and I.
+export const HANDOFF_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const HANDOFF_CODE_LENGTH = 6
 
 /** Uppercases, drops spaces/dashes and characters outside the alphabet, caps the length. */

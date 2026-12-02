@@ -2,7 +2,8 @@
 // the fragment so it is never sent to a server in a request line or referrer.
 export const HANDOFF_PATH = '/handoff'
 const productionHosts = ['trucycle.co.uk', 'www.trucycle.co.uk']
-const tokenPattern = /^[A-Za-z0-9._~-]{8,1024}$/
+// Backend tokens are 43-character unpadded base64url.
+const tokenPattern = /^[A-Za-z0-9_-]{43}$/
 
 export function isHandoffToken(value: unknown): value is string {
   return typeof value === 'string' && tokenPattern.test(value)
