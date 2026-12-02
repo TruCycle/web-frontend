@@ -182,6 +182,8 @@ export async function resetPassword(payload: ResetPasswordPayload): Promise<void
     {
       method: 'POST',
       includeAuth: false,
+      // A 401 here means a wrong or expired code, never a session to refresh.
+      skipSessionRecovery: true,
       body: {
         email: payload.email,
         otp: payload.otp,
