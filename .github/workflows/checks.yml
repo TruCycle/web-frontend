@@ -3,8 +3,11 @@ name: Frontend checks
 on:
   pull_request:
     branches: [main, stage, codex/stabilisation-baseline]
+  # Run on every push as well as on pull requests. On 2 Dec 2026 GitHub delayed
+  # and dropped pull_request events, so the required `checks` never appeared on
+  # a PR head. A push-triggered run reports `checks` on the same commit.
   push:
-    branches: [main, 'codex/**']
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
@@ -19,8 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -37,4 +40,6 @@ jobs:
       - run: npm run test:shops
       - run: npm run test:location
       - run: npm run test:headers
+      - run: npm run test:handoff-qr
+      - run: npm run test:actions
       - run: npm run lint

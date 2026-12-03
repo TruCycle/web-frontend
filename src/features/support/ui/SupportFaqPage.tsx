@@ -109,7 +109,7 @@ const supportContent: SupportContent = {
             id: 'pickup-process',
             question: 'How is pickup confirmed?',
             answer:
-              'When a claim is approved, use the provided QR flow at handoff to confirm and complete collection.',
+              'For drop-offs at a partner shop, the shop scans the item’s QR code. For home pickup, the collector taps Confirm collection in My Selected Items once they have the item.',
           },
           {
             id: 'cancel-claim',
