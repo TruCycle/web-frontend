@@ -3,6 +3,7 @@ import { Modal } from './Modal';
 
 interface ItemDetails {
     title: string;
+    description?: string | null;
     image?: string;
     status: string;
     category: string;
@@ -33,6 +34,9 @@ export const ItemDetailsDialog: React.FC<ItemDetailsDialogProps> = ({ isOpen, on
                         <h2 className="text-xl font-bold text-slate-900">{item.title}</h2>
                         <p className="text-sm text-slate-500">View and manage your item details</p>
                     </div>
+                    <span className={`inline-flex w-fit rounded-full px-3 py-1 text-xs font-semibold ${statusClass}`}>
+                        {item.status}
+                    </span>
                 </div>
 
                 <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
@@ -43,10 +47,14 @@ export const ItemDetailsDialog: React.FC<ItemDetailsDialogProps> = ({ isOpen, on
                             No image available
                         </div>
                     )}
-                    <span className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold ${statusClass}`}>
-                        {item.status}
-                    </span>
                 </div>
+
+                {item.description?.trim() ? (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+                        <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-500">DESCRIPTION</h3>
+                        <p className="whitespace-pre-line break-words text-sm text-slate-800">{item.description.trim()}</p>
+                    </div>
+                ) : null}
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-4">
                         <h3 className="mb-3 text-xs font-semibold tracking-wide text-slate-500">ITEM OVERVIEW</h3>

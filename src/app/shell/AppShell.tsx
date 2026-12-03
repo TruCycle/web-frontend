@@ -23,6 +23,7 @@ import { useNotifications } from '@/features/notifications/hooks/useNotification
 import { useAuthSession } from '@/shared/context/useAuthSession'
 import logo from '@/assets/logo.svg'
 import { useUserRole } from '@/shared/context/useUserRole'
+import { roleLabel } from '@/shared/lib/role/roleStorage'
 import { IntentFab } from '@/shared/ui/fab/IntentFab'
 import { manageModal } from '@/shared/ui/modal/modalFocus'
 
@@ -475,7 +476,9 @@ function AccountShell({ children }: AppShellProps) {
             >
               <Menu size={20} />
             </button>
-            <span className="text-sm font-semibold text-slate-700">Menu</span>
+            <span className="text-sm font-semibold text-slate-700">
+              Menu{isPartnerArea ? null : <span className="font-normal"> · {roleLabel(role)}</span>}
+            </span>
           </div>
           <div className="flex items-center gap-4">
             <Link to="/notifications" aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'} className="relative flex h-11 w-11 items-center justify-center text-tc-app-text opacity-80 transition hover:opacity-100">
@@ -546,7 +549,7 @@ function AccountShell({ children }: AppShellProps) {
                     className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[0.9rem] font-medium text-rose-600 hover:bg-rose-50"
                     onClick={() => {
                       setIsProfileMenuOpen(false)
-                      setRole('collector')
+                      // Keep the chosen role; it is restored on the next sign-in.
                       void logout()
                       navigate('/login')
                     }}

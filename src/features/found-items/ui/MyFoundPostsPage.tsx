@@ -1,16 +1,21 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { FoundItemDetailsPanel } from './components/FoundItemDetailsPanel'
 import { useFoundItemDetails } from '../hooks/useFoundItemDetails'
 import { Link } from 'react-router-dom'
 import { Button } from '@/shared/ui/button/Button'
+import { ConfirmDialog } from '@/shared/ui/modal/ConfirmDialog'
 import { useAuthSession } from '@/shared/context/useAuthSession'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { useMyFoundPosts } from '../hooks/useMyFoundPosts'
 import { FoundItemStatusBadge } from './components/FoundItemStatusBadge'
+import { formatOutwardArea } from '../lib/foundItemLocation'
 
 export default function MyFoundPostsPage() {
   const { user } = useAuthSession()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<{ readonly id: string; readonly title: string } | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const headingRef = useRef<HTMLHeadingElement>(null)
   const details = useFoundItemDetails(selectedId, user?.id)
   const { success, error } = useToast()
   const {
@@ -28,7 +33,7 @@ export default function MyFoundPostsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">My Found Posts</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold text-slate-900">My Found Posts</h1>
           <p className="text-slate-500">Manage what you have shared.</p>
         </div>
         <Link
@@ -64,7 +69,7 @@ export default function MyFoundPostsPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="font-semibold text-slate-900"><button type="button" className="text-left underline decoration-slate-300 underline-offset-4" onClick={() => setSelectedId(item.id)}>{item.title}</button></h2>
-                <p className="text-sm text-slate-500">{item.location.postcode}</p>
+                <p className="text-sm text-slate-500">{formatOutwardArea(item.location.postcode, item.location.neighborhood) || 'Area not set'}</p>
               </div>
               <FoundItemStatusBadge status={item.status} />
             </div>
@@ -110,11 +115,7 @@ export default function MyFoundPostsPage() {
               <Button
                 variant="danger"
                 className="justify-center"
-                onClick={() => {
-                  void remove(item.id)
-                    .then(() => success('Removed', 'Post deleted.'))
-                    .catch(() => error('Delete failed', 'Close any active pickup requests before deleting this post.'))
-                }}
+                onClick={() => setPendingDelete({ id: item.id, title: item.title })}
               >
                 Delete Post
               </Button>
@@ -123,6 +124,26 @@ export default function MyFoundPostsPage() {
         ))}
       </div>
       {details.error ? <p className="text-sm text-rose-600">{details.error}</p> : null}
+      <ConfirmDialog
+        isOpen={pendingDelete !== null}
+        title="Delete post?"
+        message={pendingDelete ? `"${pendingDelete.title}" will be deleted for everyone.` : ''}
+        confirmLabel="Delete post"
+        isConfirming={isDeleting}
+        restoreFocusRef={headingRef}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (!pendingDelete || isDeleting) return
+          setIsDeleting(true)
+          void remove(pendingDelete.id)
+            .then(() => success('Removed', 'Post deleted.'))
+            .catch(() => error('Delete failed', 'Close any active pickup requests before deleting this post.'))
+            .finally(() => {
+              setIsDeleting(false)
+              setPendingDelete(null)
+            })
+        }}
+      />
       {pagination && pagination.page < pagination.totalPages ? <Button disabled={isLoading} onClick={() => { void loadMore() }}>Load more posts</Button> : null}
       <FoundItemDetailsPanel onLifecycleChange={() => { void Promise.all([refresh(), details.refresh()]) }} isOpen={selectedId !== null} onClose={() => setSelectedId(null)} item={details.item} claims={details.claims} currentUserId={user?.id} isLoading={details.isLoading} />
     </div>

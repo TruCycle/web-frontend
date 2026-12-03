@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { createFoundItem, fetchFoundItemCatalog, uploadFoundItemImage } from '../api/foundItemsApi'
 import { useSpotPostcode } from '../hooks/useSpotPostcode'
-import { outwardPostcode } from '../lib/foundItemLocation'
+import { formatOutwardArea, outwardPostcode } from '../lib/foundItemLocation'
 import {
   classifyImageWithWorker,
   isVisionWorkerEnabled,
@@ -333,8 +333,11 @@ export default function PostFoundItemPage() {
   // The pin position is the real GPS spot the item was seen — the live fix by
   // default, or wherever the user dragged the pin.
   const adjustedLocation = pinnedLocation ?? liveLocation
-  const { postcode, status: postcodeStatus, error: postcodeError, retry: retryPostcode } = useSpotPostcode(adjustedLocation)
-  const displayPostcode = postcode ?? (postcodeStatus === 'loading' ? 'Identifying area…' : 'Postcode not resolved')
+  const { postcode, area: postcodeArea, status: postcodeStatus, error: postcodeError, retry: retryPostcode } = useSpotPostcode(adjustedLocation)
+  // The full postcode and pin are sent with the post; on screen we show the outward code and area only.
+  const displayArea = postcode
+    ? formatOutwardArea(postcode, postcodeArea)
+    : postcodeStatus === 'loading' ? 'Identifying area…' : 'Postcode not resolved'
 
   const safeWeightKg = useMemo(() => {
     const parsed = Number(estimatedWeightKg)
@@ -368,7 +371,7 @@ export default function PostFoundItemPage() {
     : isLocating
     ? 'Locking GPS...'
     : postcodeStatus === 'resolved'
-      ? `${postcode} · GPS locked`
+      ? `${displayArea} · GPS locked`
       : postcodeStatus === 'error' ? 'Postcode lookup needed' : 'Identifying area…'
 
   const setNextPreviewUrl = useCallback((nextPreviewUrl: string | null) => {
@@ -798,11 +801,7 @@ export default function PostFoundItemPage() {
               {adjustedLocation ? (
                 <div className="flex items-center gap-1.5 text-xs text-slate-600">
                   <MapPin size={14} className="shrink-0 text-[#446B16]" />
-                  <span>
-                    <span className="font-semibold text-slate-800">{displayPostcode}</span>
-                    {' · '}
-                    {adjustedLocation.latitude.toFixed(5)}, {adjustedLocation.longitude.toFixed(5)}
-                  </span>
+                  <span className="font-semibold text-slate-800">{displayArea}</span>
                 </div>
               ) : null}
             </div>
@@ -1043,7 +1042,7 @@ export default function PostFoundItemPage() {
             <div>
               <h2 className="mb-1 text-[2rem] font-bold tracking-[-0.03em] text-slate-950">{title}</h2>
               <p className="text-lg text-slate-500">
-                {safeWeightKg} kg · {displayPostcode}
+                {safeWeightKg} kg · {displayArea}
               </p>
               {selectedCatalogEntry ? (
                 <p className="mt-2 text-sm text-slate-500">
