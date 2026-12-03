@@ -43,9 +43,8 @@
 	root * /app/dist
 
 	file_server {
-		hide .git
-		hide .env*
-		hide _headers
+		# One hide line: before Caddy 2.11.5 each hide line replaces the previous one.
+		hide .git .env* _headers
 	}
 
 	encode {

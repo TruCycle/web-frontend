@@ -271,6 +271,10 @@ test('the Railway Caddyfile sends exactly the _headers security headers', () => 
     assert.equal(caddy.get(name), value, `Caddyfile ${name} must match public/_headers`)
   }
   assert.equal(caddy.get('x-content-type-options'), 'nosniff')
+  assert.deepEqual([...caddy.keys()].sort(), [...expected.keys(), 'x-content-type-options'].sort(), 'no extra or unparsed headers')
+  const unquoted = source.match(/^\theader \{\n([\s\S]*?)^\t\}/m)[1].split('\n')
+    .filter((line) => /^\t\t[A-Za-z]/.test(line) && !/^\t\t[A-Za-z-]+ ".*"$/.test(line))
+  assert.deepEqual(unquoted, [], 'every header value is double-quoted')
   assert.equal(caddy.has('content-security-policy'), false, 'CSP must not be enforced yet')
   assert.equal(caddy.has('strict-transport-security'), false, 'HSTS is a Cloudflare edge setting')
   for (const value of caddy.values()) assert.equal(value.includes('"'), false, 'header values must not contain double quotes')
@@ -283,8 +287,8 @@ test('the Railway Caddyfile keeps SPA routing and hides private files', () => {
   assert.match(source, /^\troot \* \/app\/dist$/m, 'serves the Vite build')
   assert.match(source, /^\ttry_files \{path\} \{path\}\.html \{path\}\/index\.html \/index\.html$/m, 'falls back to index.html')
   assert.match(source, /^\trespond \/health 200$/m, 'keeps the health route')
-  for (const hidden of ['.git', '.env*', '_headers']) {
-    assert.ok(source.includes(`\t\thide ${hidden}\n`), `file_server hides ${hidden}`)
-  }
+  // Before Caddy 2.11.5 each hide line replaces the last, so there must be exactly one.
+  const hideLines = source.match(/^\t\thide .*$/gm) ?? []
+  assert.deepEqual(hideLines, ['\t\thide .git .env* _headers'], 'one hide line covering .git, .env* and _headers')
   assert.match(source, /^\t\t-Server$/m, 'drops the Server header')
 })
