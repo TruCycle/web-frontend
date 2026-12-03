@@ -1,0 +1,58 @@
+# Production web server config for Railway.
+#
+# Railway builds this app with Railpack, which serves a Vite build with Caddy.
+# A Caddyfile in the repo root replaces Railpack's default one. Railpack's
+# default ignores public/_headers (a Cloudflare format), so without this file
+# the security headers from SEC-TC-REL-17 were never sent.
+#
+# Based on Railpack's node SPA Caddyfile template. The changes are the
+# security headers (kept identical to public/_headers by
+# scripts/security-headers.test.mjs) and hiding _headers.
+
+{
+	admin off
+	persist_config off
+	auto_https off
+
+	log {
+		format json
+	}
+
+	servers {
+		trusted_proxies static private_ranges 100.0.0.0/8 # trust Railway's proxy
+	}
+}
+
+:{$PORT:80} {
+	log {
+		format json
+	}
+
+	respond /health 200
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin"
+		Permissions-Policy "camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), browsing-topics=(), accelerometer=(), gyroscope=(), magnetometer=(), screen-wake-lock=(), xr-spatial-tracking=()"
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://cdn.trucycle.com https://res.cloudinary.com https://images.unsplash.com https://*.tile.openstreetmap.org https://*.googletagmanager.com https://*.google-analytics.com https://*.g.doubleclick.net https://*.google.com https://www.facebook.com; font-src 'self' data:; connect-src 'self' data: blob: https://api.trucycle.co.uk wss://api.trucycle.co.uk https://api-staging.trucycle.co.uk wss://api-staging.trucycle.co.uk https://cdn.trucycle.com https://api.cloudinary.com https://res.cloudinary.com https://api.postcodes.io https://eu.i.posthog.com https://us.i.posthog.com https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.g.doubleclick.net https://*.google.com https://connect.facebook.net https://www.facebook.com https://accounts.google.com/gsi/; media-src 'self' blob:; frame-src https://www.google.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+		-Server
+	}
+
+	# Vite builds into dist; Railpack copies the app to /app.
+	root * /app/dist
+
+	file_server {
+		hide .git
+		hide .env*
+		hide _headers
+	}
+
+	encode {
+		gzip
+		zstd
+	}
+
+	# SPA routing: real files first, then the root index.html.
+	try_files {path} {path}.html {path}/index.html /index.html
+}
