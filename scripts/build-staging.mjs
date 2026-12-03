@@ -88,6 +88,8 @@ export function createStagingBuildPlan(environment, root = repoRoot) {
     VITE_GOOGLE_CLIENT_ID: '',
     VITE_ENABLE_SMART_SPOT: 'false',
     VITE_MESSAGE_ATTACHMENTS_ENABLED: (environment.STAGING_MESSAGE_ATTACHMENTS_ENABLED ?? 'true') === 'true' ? 'true' : 'false',
+    // Handoff v2 (D1) for the two-phone test: on only when the staging build variable says exactly 'true'.
+    VITE_HANDOFF_V2: environment.STAGING_HANDOFF_V2 === 'true' ? 'true' : 'false',
     VITE_VISION_WORKER_URL: '',
     VITE_INTERNAL_PIN: '',
   })

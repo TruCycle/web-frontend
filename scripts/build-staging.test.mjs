@@ -97,6 +97,15 @@ test('replaces inherited production browser values and strips unknown VITE keys'
   assert.equal(inherited.VITE_POSTHOG_PROJECT_TOKEN, 'production-analytics', 'does not mutate the parent environment')
 })
 
+test('handoff v2 is off in staging unless STAGING_HANDOFF_V2 is exactly true, never from an inherited VITE value', () => {
+  assert.equal(createStagingBuildPlan(validEnvironment()).environment.VITE_HANDOFF_V2, 'false')
+  assert.equal(createStagingBuildPlan(validEnvironment({ VITE_HANDOFF_V2: 'true' })).environment.VITE_HANDOFF_V2, 'false')
+  for (const value of ['1', 'yes', 'TRUE ', 'on']) {
+    assert.equal(createStagingBuildPlan(validEnvironment({ STAGING_HANDOFF_V2: value })).environment.VITE_HANDOFF_V2, 'false')
+  }
+  assert.equal(createStagingBuildPlan(validEnvironment({ STAGING_HANDOFF_V2: 'true' })).environment.VITE_HANDOFF_V2, 'true')
+})
+
 test('staging build has a separate output and no deploy command', () => {
   const plan = createStagingBuildPlan(validEnvironment())
   assert.match(plan.outputDirectory, /[\\/]dist-staging$/)
