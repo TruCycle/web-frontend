@@ -209,9 +209,13 @@ test('flag off: the staging route inventory has no /handoff route', async () => 
 
 function renderListingRow(props) {
   const h = harness({ stubs: {
+    // `react` and `ConfirmDialog` are only needed once ListingRow gains the release-2 remove confirmation;
+    // unused stubs are harmless, so this renders the row with or without it.
+    react: { useState: (initial) => [initial, () => {}] },
     'lucide-react': { QrCode: 'QrCode' },
     '@/shared/ui/button/Button': { Button: 'Button' },
     '@/shared/ui/item/ItemRowCard': { ItemRowCard: 'ItemRowCard' },
+    '@/shared/ui/modal/ConfirmDialog': { ConfirmDialog: 'ConfirmDialog' },
   } })
   const { ListingRow } = h.load('src/features/listings/ui/components/ListingRow.tsx')
   return JSON.stringify(ListingRow(props))
