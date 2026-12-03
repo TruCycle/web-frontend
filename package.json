@@ -20,7 +20,7 @@
     "test:seo": "node --test scripts/seo.test.mjs",
     "test:shops": "node --test scripts/shops-contract.test.mjs",
     "test:location": "node --test scripts/found-location-privacy.test.mjs scripts/items-location-privacy.test.mjs",
-    "test:handoff": "node --test scripts/handoff-qr.test.mjs",
+    "test:handoff-qr": "node --test scripts/handoff-qr.test.mjs",
     "build:prerender": "npm run build && node scripts/prerender.mjs",
     "prerender": "node scripts/prerender.mjs",
     "lint": "eslint .",
