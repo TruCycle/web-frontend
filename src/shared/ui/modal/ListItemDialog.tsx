@@ -13,6 +13,7 @@ import { ReuseSafetyNotice } from '@/shared/ui/reuse/ReuseSafetyNotice';
 import { classifyImageWithWorker, isVisionWorkerEnabled, type CatalogHint } from '@/shared/lib/vision/visionClassifier';
 import { CameraCapture } from '@/shared/ui/camera/CameraCapture';
 import { PhotoCutoutPreview } from '@/shared/ui/camera/PhotoCutoutPreview';
+import { showsHandoffQr } from '@/features/items/lib/handoffQr';
 
 interface ListItemDialogProps {
   isOpen: boolean;
@@ -199,6 +200,7 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
 
   const [createdQrCodeUrl, setCreatedQrCodeUrl] = useState<string | null>(null);
   const [createdPickupLocation, setCreatedPickupLocation] = useState<CreatedPickupLocation | null>(null);
+  const [createdPickupOption, setCreatedPickupOption] = useState<CreateItemRequest['pickup_option'] | null>(null);
   const [qrDownloadError, setQrDownloadError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -311,6 +313,7 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
     setSubmitError(null);
     setCreatedQrCodeUrl(null);
     setCreatedPickupLocation(null);
+    setCreatedPickupOption(null);
     setQrDownloadError(null);
     setShopsError(null);
     setShopSearchQuery(preselectedShop?.name ?? '');
@@ -585,6 +588,7 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
       const qrCodeUrl = readString(responseData?.qr_code);
 
       setCreatedQrCodeUrl(qrCodeUrl);
+      setCreatedPickupOption(payload.pickup_option);
       setCreatedPickupLocation({
         title: usingAddress ? 'My Address' : resolvedShop?.name ?? 'Partner Shop',
         address: `${resolvedAddressLine}${resolvedPostcode ? `, ${resolvedPostcode}` : ''}`,
@@ -671,25 +675,27 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
             </p>
           </div>
 
-          <div className="rounded-xl p-4 text-center">
-            <div className="mx-auto mb-2 flex h-72 w-72 items-center justify-center rounded-xl bg-white p-2">
-              {createdQrCodeUrl ? (
-                <img
-                  src={createdQrCodeUrl}
-                  alt="Listing QR code"
-                  className="h-full w-full rounded object-contain"
-                />
-              ) : (
-                <QrCode size={52} className="text-emerald-700" strokeWidth={1.5} />
+          {showsHandoffQr(createdPickupOption) ? (
+            <div className="rounded-xl p-4 text-center">
+              <div className="mx-auto mb-2 flex h-72 w-72 items-center justify-center rounded-xl bg-white p-2">
+                {createdQrCodeUrl ? (
+                  <img
+                    src={createdQrCodeUrl}
+                    alt="Listing QR code"
+                    className="h-full w-full rounded object-contain"
+                  />
+                ) : (
+                  <QrCode size={52} className="text-emerald-700" strokeWidth={1.5} />
+                )}
+              </div>
+              <p className="text-sm text-[#222222BF]">
+                Share this QR code with potential collectors or use it at handoff.
+              </p>
+              {createdQrCodeUrl ? null : (
+                <p className="mt-2 text-sm text-orange-600">QR code was not returned for this listing.</p>
               )}
             </div>
-            <p className="text-sm text-[#222222BF]">
-              Share this QR code with potential collectors or use it at handoff.
-            </p>
-            {createdQrCodeUrl ? null : (
-              <p className="mt-2 text-sm text-orange-600">QR code was not returned for this listing.</p>
-            )}
-          </div>
+          ) : null}
 
           <div className="rounded-xl border border-[#A4F5A680] bg-[#A4F5A60D] p-5">
             <div className="flex items-start gap-2">
@@ -707,9 +713,11 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
 
           <div className="flex justify-end gap-3 py-3">
             <Button variant="secondary" onClick={handleClose}>Done</Button>
-            <Button variant="primary" onClick={() => { void handleSaveQrCode(); }} disabled={!createdQrCodeUrl}>
-              Save QR Code
-            </Button>
+            {showsHandoffQr(createdPickupOption) ? (
+              <Button variant="primary" onClick={() => { void handleSaveQrCode(); }} disabled={!createdQrCodeUrl}>
+                Save QR Code
+              </Button>
+            ) : null}
           </div>
         </div>
       </Modal>

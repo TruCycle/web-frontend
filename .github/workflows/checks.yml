@@ -39,5 +39,6 @@ jobs:
       - run: npm run test:seo
       - run: npm run test:shops
       - run: npm run test:location
+      - run: npm run test:handoff-qr
       - run: npm run test:actions
       - run: npm run lint
