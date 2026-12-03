@@ -76,3 +76,14 @@ export function manageModal(entry: ModalEntry) {
     }
   }
 }
+
+interface FocusDocument {
+  readonly activeElement: unknown
+  readonly body: unknown
+}
+
+/** Moves focus to `fallback` when focus was lost to the page body (its launcher was removed). */
+export function focusFallbackIfLost(doc: FocusDocument, fallback: { readonly isConnected: boolean; focus(): void } | null | undefined): void {
+  const lost = !doc.activeElement || doc.activeElement === doc.body
+  if (lost && fallback?.isConnected) fallback.focus()
+}

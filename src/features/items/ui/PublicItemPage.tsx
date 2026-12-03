@@ -47,13 +47,19 @@ export default function PublicItemPage() {
       {current.failure === 'unavailable' && <button className={actionClass} onClick={() => { setResult(null); setAttempt(value => value + 1) }}>Try again</button>}
       <Link to="/browse" className="block underline">Browse available items</Link>
     </section> : item ? <article className="space-y-5">
-      <h1 className="break-words text-3xl font-bold">{item.title}</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="break-words text-3xl font-bold">{item.title}</h1>
+        <span className="rounded-full border border-slate-200 px-3 py-1 text-sm font-semibold capitalize">{item.status.replaceAll('_', ' ')}</span>
+      </div>
       {item.image && <img src={item.image.url} alt={item.image.altText ?? item.title} className="max-h-96 w-full rounded-xl object-contain" />}
+      {item.description ? <section className="space-y-1">
+        <h2 className="text-lg font-semibold">Description</h2>
+        <p className="whitespace-pre-line break-words">{item.description}</p>
+      </section> : null}
       <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 p-4">
         <dt>Category</dt><dd className="break-words">{item.category}</dd>
         <dt>Condition</dt><dd className="break-words">{item.condition.replaceAll('_', ' ')}</dd>
         <dt>Approximate area</dt><dd>{item.locationLabel}</dd>
-        <dt>Status</dt><dd>{item.status.replaceAll('_', ' ')}</dd>
       </dl>
       <p className="text-sm text-slate-600">The public listing shows an approximate area. Confirm handoff details with the owner after your request is accepted.</p>
       {!claimable ? <p role="status">This item is not currently available to request.</p>

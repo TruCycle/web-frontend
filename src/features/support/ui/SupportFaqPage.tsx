@@ -109,7 +109,7 @@ const supportContent: SupportContent = {
             id: 'pickup-process',
             question: 'How is pickup confirmed?',
             answer:
-              'When a claim is approved, use the provided QR flow at handoff to confirm and complete collection.',
+              'For drop-offs at a partner shop, the shop scans the item’s QR code. For home pickup, the collector taps Confirm collection in My Selected Items once they have the item.',
           },
           {
             id: 'cancel-claim',
@@ -163,7 +163,7 @@ const supportContent: SupportContent = {
             id: 'co2-impact',
             question: 'How is environmental impact shown?',
             answer:
-              'Impact metrics such as estimated CO2 saved are displayed in your dashboard and update after successful exchanges.',
+              'Your dashboard counts your listings, completed exchanges and activity points. The counts update after successful exchanges.',
           },
           {
             id: 'rewards-availability',

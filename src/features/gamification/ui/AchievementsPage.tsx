@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Award, ChevronRight, Flame, Medal, Sparkles } from 'lucide-react'
+import { ChevronRight, Flame, Medal, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuthSession } from '@/shared/context/useAuthSession'
 import { fetchPointHistory } from '../api/gamificationApi'
@@ -189,14 +189,6 @@ export default function AchievementsPage() {
         />
 
         <ImpactMetricCard
-          title="Estimated CO2e (picked up)"
-          value={<p className="text-4xl font-semibold tracking-tight text-white">{isLoadingFoundItemImpact ? '-' : foundItemImpact?.totalCo2eKg ?? 'Unavailable'}</p>}
-          detail="kg CO2e - estimates, not measured savings"
-          icon={<Award size={20} className="text-cyan-200" />}
-          accentClassName="bg-cyan-400/30"
-        />
-
-        <ImpactMetricCard
           title="Community rank"
           value={<p className="text-4xl font-semibold tracking-tight text-white">{typeof currentAreaRank === 'number' ? `#${currentAreaRank}` : currentAreaRank}</p>}
           detail={`Found-item standing in ${currentArea} this month`}
@@ -234,10 +226,7 @@ export default function AchievementsPage() {
       </section>
 
       {foundItemImpact ? (
-        <CarbonLedgerPanel
-          co2eTotalKg={foundItemImpact.totalCo2eKg}
-          impactPoints={progress?.totalPoints ?? null}
-        />
+        <CarbonLedgerPanel impactPoints={progress?.totalPoints ?? null} />
       ) : null}
 
       <section className="space-y-4 rounded-2xl bg-white p-6 shadow-sm">

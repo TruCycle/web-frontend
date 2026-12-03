@@ -38,4 +38,6 @@ export interface DonorListingItem {
   readonly rewardCurrency: string | null
   readonly co2SavedKg: number | null
   readonly claims: readonly ListingClaim[]
+  /** True when the API listed every claim (`claims`); false when only the single `claim` came back. */
+  readonly allClaimsListed: boolean
 }

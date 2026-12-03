@@ -7,6 +7,7 @@ import type { FoundItem, FoundItemClaim } from '../../types'
 import { FoundItemLifecycleActions } from './FoundItemLifecycleActions'
 import { FoundItemStatusBadge } from './FoundItemStatusBadge'
 import { formatFoundItemAttribution, formatFoundItemLocationSummary } from './foundItemDisplay'
+import { formatOutwardArea } from '../../lib/foundItemLocation'
 
 function StatTile({
   label,
@@ -126,8 +127,8 @@ function FoundItemDetailsContent({
                     icon={<Scale size={16} />}
                   />
                   <StatTile
-                    label={item.location.precision === 'exact' ? 'Postcode' : 'Area'}
-                    value={item.location.postcode || 'Unavailable'}
+                    label="Area"
+                    value={formatOutwardArea(item.location.postcode, item.location.neighborhood) || 'Unavailable'}
                     icon={<MapPin size={16} />}
                   />
                 </div>

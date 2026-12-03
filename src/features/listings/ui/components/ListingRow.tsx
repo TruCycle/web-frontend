@@ -1,8 +1,11 @@
+import { useState, type RefObject } from 'react'
 import { QrCode } from 'lucide-react'
 import { Button } from '@/shared/ui/button/Button'
 import { ItemRowCard } from '@/shared/ui/item/ItemRowCard'
+import { ConfirmDialog } from '@/shared/ui/modal/ConfirmDialog'
 import type { DonorListingItem, ListingStatus } from '@/features/listings/types'
 import { donorListingStatusLabel } from '@/features/listings/ui/listingStatus'
+import { listingRequestSuffix } from '@/features/listings/ui/listingRequests'
 
 function statusTone(status: ListingStatus): 'active' | 'claimed' | 'collected' {
   if (status === 'Active') return 'active'
@@ -19,7 +22,9 @@ interface ListingRowProps {
   readonly showQrAction?: boolean
   readonly onShowHandoffCode?: (item: DonorListingItem) => void
   readonly showHandoffAction?: boolean
-  readonly onRemove: (listingId: string) => void
+  readonly onRemove: (listingId: string) => void | Promise<unknown>
+  /** Focused after removal, since this row (and its Remove button) is gone. */
+  readonly restoreFocusRef?: RefObject<HTMLElement | null>
 }
 
 export function ListingRow({
@@ -32,7 +37,10 @@ export function ListingRow({
   onShowHandoffCode,
   showHandoffAction = false,
   onRemove,
+  restoreFocusRef,
 }: ListingRowProps) {
+  const [isConfirmingRemove, setIsConfirmingRemove] = useState(false)
+  const requestCount = listingRequestSuffix(item)
   const handoffAction = showHandoffAction && onShowHandoffCode ? (
     <Button variant="primary" onClick={() => onShowHandoffCode(item)}>
       Show handoff code
@@ -48,7 +56,7 @@ export function ListingRow({
         <Button
           variant="danger"
           disabled={removingId === item.id}
-          onClick={() => onRemove(item.id)}
+          onClick={() => setIsConfirmingRemove(true)}
         >
           {removingId === item.id ? 'Removing...' : 'Remove'}
         </Button>
@@ -74,14 +82,31 @@ export function ListingRow({
     )
 
   return (
-    <ItemRowCard
-      title={item.title}
-      subtitle={`${item.category} - Condition: ${item.condition} - ${item.meta}`}
-      statusLabel={donorListingStatusLabel(item)}
-      statusTone={statusTone(item.status)}
-      imageUrl={item.imageUrl}
-      imageAlt={item.title}
-      actions={actions}
-    />
+    <>
+      <ItemRowCard
+        title={item.title}
+        subtitle={`${item.category} - Condition: ${item.condition} - ${item.meta}${requestCount}`}
+        statusLabel={donorListingStatusLabel(item)}
+        statusTone={statusTone(item.status)}
+        imageUrl={item.imageUrl}
+        imageAlt={item.title}
+        actions={actions}
+      />
+      <ConfirmDialog
+        isOpen={isConfirmingRemove}
+        title="Remove listing?"
+        message={`"${item.title}" will be taken down and collectors will no longer see it.`}
+        confirmLabel="Remove listing"
+        isConfirming={removingId === item.id}
+        restoreFocusRef={restoreFocusRef}
+        onCancel={() => setIsConfirmingRemove(false)}
+        onConfirm={() => {
+          // The dialog stays open (busy) until the request settles; failures are reported by the caller.
+          void Promise.resolve(onRemove(item.id))
+            .catch(() => undefined)
+            .finally(() => setIsConfirmingRemove(false))
+        }}
+      />
+    </>
   )
 }

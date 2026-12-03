@@ -7,11 +7,10 @@ const PAGE_SIZE = 100
 const MAX_PAGES = 50
 
 interface CarbonLedgerPanelProps {
-  readonly co2eTotalKg: number | null
   readonly impactPoints: number | null
 }
 
-export function CarbonLedgerPanel({ co2eTotalKg, impactPoints }: CarbonLedgerPanelProps) {
+export function CarbonLedgerPanel({ impactPoints }: CarbonLedgerPanelProps) {
   const [isDownloading, setIsDownloading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -52,7 +51,7 @@ export function CarbonLedgerPanel({ co2eTotalKg, impactPoints }: CarbonLedgerPan
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold text-slate-900">Points ledger</h3>
-          <p className="text-sm text-slate-500">Your recorded activity points. CO2e is an estimate for items marked picked up.</p>
+          <p className="text-sm text-slate-500">Your recorded activity points.</p>
         </div>
         <button
           type="button"
@@ -65,14 +64,12 @@ export function CarbonLedgerPanel({ co2eTotalKg, impactPoints }: CarbonLedgerPan
         </button>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <div className="rounded-xl bg-emerald-50 px-4 py-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Estimated CO2e</p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight text-emerald-900">{co2eTotalKg === null ? 'Unavailable' : `${co2eTotalKg.toFixed(1)} kg`}</p>
-        </div>
-        <div className="rounded-xl bg-amber-50 px-4 py-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">Earned activity points</p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight text-amber-900">{impactPoints === null ? 'Unavailable' : `${impactPoints.toLocaleString()} pts`}</p>
-        </div>
+        {impactPoints !== null ? (
+          <div className="rounded-xl bg-amber-50 px-4 py-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">Earned activity points</p>
+            <p className="mt-1 text-2xl font-semibold tracking-tight text-amber-900">{`${impactPoints.toLocaleString()} pts`}</p>
+          </div>
+        ) : null}
       </div>
       {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
     </div>

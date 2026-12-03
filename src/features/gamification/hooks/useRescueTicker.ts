@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { WebSocketClient } from '@/shared/lib/websocket/client'
-import { playClip } from '@/shared/lib/sound/playClip'
 
 export interface RescueTickerEvent {
   readonly id: string
@@ -21,9 +20,6 @@ interface RescueServerEvents extends Record<string, (...args: never[]) => void> 
 }
 
 type RescueClientEvents = Record<string, (...args: never[]) => void>
-
-const RESCUE_POP_SRC = '/sounds/rescue-pop.mp3'
-const FLYTIP_SIGH_SRC = '/sounds/flytip-sigh.mp3'
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null
@@ -63,13 +59,12 @@ function normaliseRescueEvent(raw: unknown, kind: 'rescue' | 'flytip'): RescueTi
 interface UseRescueTickerOptions {
   /** Maximum number of events to keep in memory. Default 12. */
   readonly bufferSize?: number
-  /** Disable to silence sound effects regardless of global mute. */
-  readonly playSounds?: boolean
 }
 
+// The sound clips this ticker used to play were never shipped in public/, so each
+// rescue event logged a 404 for /sounds/*.mp3. It stays silent until they exist.
 export function useRescueTicker({
   bufferSize = 12,
-  playSounds = true,
 }: UseRescueTickerOptions = {}): RescueTickerEvent[] {
   const [events, setEvents] = useState<RescueTickerEvent[]>([])
 
@@ -81,14 +76,12 @@ export function useRescueTicker({
     const handleRescue = (raw: unknown) => {
       const event = normaliseRescueEvent(raw, 'rescue')
       if (!event) return
-      if (playSounds) playClip(RESCUE_POP_SRC, 0.55)
       setEvents((current) => [event, ...current].slice(0, bufferSize))
     }
 
     const handleFlytip = (raw: unknown) => {
       const event = normaliseRescueEvent(raw, 'flytip')
       if (!event) return
-      if (playSounds) playClip(FLYTIP_SIGH_SRC, 0.4)
       setEvents((current) => [event, ...current].slice(0, bufferSize))
     }
 
@@ -101,7 +94,7 @@ export function useRescueTicker({
       client.off('rescue:flytip', handleFlytip)
       client.disconnect()
     }
-  }, [bufferSize, playSounds])
+  }, [bufferSize])
 
   return events
 }
