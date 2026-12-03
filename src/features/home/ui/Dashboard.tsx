@@ -10,6 +10,7 @@ import { SuccessDialog } from '@/shared/ui/modal/SuccessDialog'
 import { ListItemDialog } from '@/shared/ui/modal/ListItemDialog'
 import { ItemDetailsDialog } from '@/shared/ui/modal/ItemDetailsDialog'
 import { ItemQrCodeDialog } from '@/shared/ui/modal/ItemQrCodeDialog'
+import { shouldShowDonorListingQrAction } from '@/features/items/lib/handoffQr'
 import { CustomSelect } from '@/shared/ui/select'
 import { useUserRole } from '@/shared/context/useUserRole'
 import { useCollectorDashboard } from '@/features/home/hooks/useCollectorDashboard'
@@ -165,28 +166,6 @@ export default function Dashboard() {
   )
     ? filters.condition
     : 'All condition'
-
-  const shouldShowDonorListingQrAction = (item: DonorListingItem): boolean => {
-    if (!item.qrCode) {
-      return false
-    }
-
-    const normalizedPickupOption = item.pickupOption.toLowerCase()
-    const hasApprovedClaim =
-      item.claims.some((claim) => claim.status.toLowerCase() === 'approved') ||
-      item.claimStatus?.toLowerCase() === 'approved'
-    const isNonActive = item.status !== 'Active'
-
-    if (normalizedPickupOption === 'exchange' && hasApprovedClaim) {
-      return true
-    }
-
-    if ((normalizedPickupOption === 'donate' || normalizedPickupOption === 'donor') && isNonActive) {
-      return true
-    }
-
-    return false
-  }
 
   return (
     <div className="space-y-6">
