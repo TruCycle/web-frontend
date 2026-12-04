@@ -1,6 +1,7 @@
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
+import { publicFirstName } from '@/shared/utils/publicName'
 import type {
   DonorListingItem,
   ListingClaim,
@@ -40,16 +41,7 @@ function readCollectorName(value: Record<string, unknown>): string {
     return explicitName
   }
 
-  const firstName =
-    readString(value.firstName) ??
-    readString(value.first_name) ??
-    ''
-  const lastName =
-    readString(value.lastName) ??
-    readString(value.last_name) ??
-    ''
-  const fullName = `${firstName} ${lastName}`.trim()
-  return fullName || 'Unknown collector'
+  return publicFirstName(value)
 }
 
 function mapCollector(value: unknown): ListingCollector | null {
