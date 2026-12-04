@@ -10,6 +10,8 @@ import { createOrFindRoom } from '@/features/messaging/api/messagingApi'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { donorListingStatusLabel } from '@/features/listings/ui/listingStatus'
 import { listingRequestSummary } from '@/features/listings/ui/listingRequests'
+import { ReviewDialog } from '@/features/reviews/ui/ReviewDialog'
+import { donorReviewTargets, type ReviewTarget } from '@/features/reviews/lib/reviewTargets'
 
 type PanelView = 'details' | 'requests' | 'approved'
 
@@ -207,6 +209,7 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
   const [approvedRequests, setApprovedRequests] = useState<CollectorRequest[]>([])
   const [approvingRequestId, setApprovingRequestId] = useState<string | null>(null)
   const [openingChatRequestId, setOpeningChatRequestId] = useState<string | null>(null)
+  const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null)
 
   useEffect(() => {
     if (!isOpen) {
@@ -405,6 +408,16 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
                     ) : (
                       <p className="text-sm text-[#121212BF]">No collector requests yet.</p>
                     )}
+                    {donorReviewTargets(item).map((target) => (
+                      <Button
+                        key={target.userId}
+                        variant="secondary"
+                        className="w-full"
+                        onClick={() => setReviewTarget(target)}
+                      >
+                        Leave a review for {target.name}
+                      </Button>
+                    ))}
                   </div>
                 ) : null}
 
@@ -517,6 +530,7 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
           </div>
         </div>
       </aside>
+      <ReviewDialog target={reviewTarget} onClose={() => setReviewTarget(null)} onSubmitted={() => success('Review sent', 'Thank you for reviewing this handoff.')} />
     </>,
     document.body,
   )

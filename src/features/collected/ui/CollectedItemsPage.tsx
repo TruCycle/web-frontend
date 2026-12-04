@@ -12,6 +12,8 @@ import { ItemDetailsDialog } from '@/shared/ui/modal/ItemDetailsDialog'
 import { ItemQrCodeDialog } from '@/shared/ui/modal/ItemQrCodeDialog'
 import { QRCodeDialog } from '@/shared/ui/modal/QRCodeDialog'
 import { CollectionSuccessDialog } from '@/shared/ui/modal/CollectionSuccessDialog'
+import { ReviewDialog } from '@/features/reviews/ui/ReviewDialog'
+import { collectorReviewTarget, type ReviewTarget } from '@/features/reviews/lib/reviewTargets'
 import { PaginationControls } from '@/shared/ui/pagination/PaginationControls'
 import { Modal } from '@/shared/ui/modal/Modal'
 
@@ -56,6 +58,9 @@ export default function CollectedItemsPage() {
   const [manualError, setManualError] = useState<string | null>(null)
   const [showSuccessDialog, setShowSuccessDialog] = useState(false)
   const [collectedItemName, setCollectedItemName] = useState('')
+  // The donor of the item just collected, offered from the Congratulations dialog.
+  const [justCollectedDonor, setJustCollectedDonor] = useState<ReviewTarget | null>(null)
+  const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null)
 
   const hasItems = items.length > 0
   const bannerItem = pendingCollectionItems[0] ?? null
@@ -87,6 +92,7 @@ export default function CollectedItemsPage() {
         shopId: qrItem.item.dropoffLocationId ?? undefined,
       })
       setCollectedItemName(qrItem.item.title)
+      setJustCollectedDonor(qrItem.item.ownerId ? { userId: qrItem.item.ownerId, name: qrItem.item.ownerName } : null)
       setQrItem(null)
       setShowSuccessDialog(true)
       success('Collection recorded', 'The handoff has been completed successfully.')
@@ -101,6 +107,7 @@ export default function CollectedItemsPage() {
     try {
       await completeCollection({ itemId: manualItem.item.id })
       setCollectedItemName(manualItem.item.title)
+      setJustCollectedDonor(manualItem.item.ownerId ? { userId: manualItem.item.ownerId, name: manualItem.item.ownerName } : null)
       setManualItem(null)
       setShowSuccessDialog(true)
       success('Collection recorded', 'The handoff has been completed successfully.')
@@ -205,6 +212,14 @@ export default function CollectedItemsPage() {
                       <QrCode size={22} />
                     </Button>
                   ) : null}
+                  {collectorReviewTarget(item) ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => setReviewTarget(collectorReviewTarget(item))}
+                    >
+                      Leave a review
+                    </Button>
+                  ) : null}
                   <Button
                     variant="secondary"
                     className="bg-[#F8FAFC] text-[#222222] ring-0 hover:bg-slate-100"
@@ -254,6 +269,16 @@ export default function CollectedItemsPage() {
         isOpen={showSuccessDialog}
         onClose={() => setShowSuccessDialog(false)}
         itemName={collectedItemName}
+        onLeaveReview={justCollectedDonor ? () => {
+          setShowSuccessDialog(false)
+          setReviewTarget(justCollectedDonor)
+        } : undefined}
+      />
+
+      <ReviewDialog
+        target={reviewTarget}
+        onClose={() => setReviewTarget(null)}
+        onSubmitted={() => success('Review sent', 'Thank you for reviewing this handoff.')}
       />
 
       <Modal

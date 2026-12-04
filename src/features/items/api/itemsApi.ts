@@ -172,6 +172,7 @@ function mapCollectedItem(value: unknown): CollectedItem | null {
       qrCode: readString(item.qr_code),
       image: firstImage ?? null,
       ownerName: formatOwnerName(owner),
+      ownerId: readString(owner?.id),
       locationLabel: formatLocationLabel(item),
       dropoffLocationId: readString(dropoffLocation?.id),
     },
