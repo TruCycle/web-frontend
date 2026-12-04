@@ -4,6 +4,7 @@ import {
   removeDonorListing,
 } from '@/features/listings/api/listingsApi'
 import type { DonorListingItem, ListingsPagination } from '@/features/listings/types'
+import { withClaimApproved } from '@/features/listings/ui/listingRequests'
 
 interface UseDonorListingsOptions {
   readonly enabled?: boolean
@@ -41,7 +42,7 @@ export function useDonorListings(
     totalPages: 1,
   })
 
-  const loadListings = useCallback(async (targetPage: number) => {
+  const loadListings = useCallback(async (targetPage: number, quiet = false) => {
     if (!enabled) {
       setListings([])
       setIsLoading(false)
@@ -56,7 +57,9 @@ export function useDonorListings(
     }
 
     try {
-      setIsLoading(true)
+      if (!quiet) {
+        setIsLoading(true)
+      }
       setError(null)
       const response = await fetchDonorListings({ limit, page: targetPage })
       setListings(response.items)
@@ -65,7 +68,9 @@ export function useDonorListings(
         setPage(response.pagination.page)
       }
     } catch {
-      setError('Unable to load your listings right now.')
+      if (!quiet) {
+        setError('Unable to load your listings right now.')
+      }
     } finally {
       setIsLoading(false)
     }
@@ -128,8 +133,17 @@ export function useDonorListings(
     await loadListings(page)
   }, [loadListings, page])
 
+  /** Shows an approval at once, then refetches quietly so the list matches the server. */
+  const markClaimApproved = useCallback((claimId: string) => {
+    setListings((previousListings) =>
+      withClaimApproved(previousListings, claimId, new Date().toISOString()),
+    )
+    void loadListings(page, true)
+  }, [loadListings, page])
+
   return {
     listings,
+    markClaimApproved,
     summary,
     isLoading,
     error,

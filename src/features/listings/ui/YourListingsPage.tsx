@@ -29,6 +29,7 @@ export default function YourListingsPage() {
     previousPage,
     nextPage,
     goToPage,
+    markClaimApproved,
   } = useDonorListings({ enabled: true, limit: 6 })
   const [selectedListing, setSelectedListing] = useState<DonorListingItem | null>(null)
   const [selectedQrListing, setSelectedQrListing] = useState<DonorListingItem | null>(null)
@@ -115,6 +116,7 @@ export default function YourListingsPage() {
             isOpen={Boolean(selectedListing)}
             item={selectedListing}
             onClose={() => setSelectedListing(null)}
+            onClaimApproved={markClaimApproved}
           />
 
           <ItemQrCodeDialog

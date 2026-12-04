@@ -90,6 +90,7 @@ export default function Dashboard() {
     error: donorError,
     removingId,
     removeListing,
+    markClaimApproved,
   } = useDonorListings(isDonorMode)
   const {
     progress: userProgress,
@@ -317,6 +318,7 @@ export default function Dashboard() {
               isOpen={Boolean(selectedDonorListing)}
               item={selectedDonorListing}
               onClose={() => setSelectedDonorListing(null)}
+              onClaimApproved={markClaimApproved}
             />
             <ItemQrCodeDialog
               isOpen={Boolean(selectedDonorQrListing)}
