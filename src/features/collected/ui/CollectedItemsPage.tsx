@@ -48,6 +48,7 @@ export default function CollectedItemsPage() {
     nextPage,
     goToPage,
     completeCollection,
+    reload,
   } = useCollectedItems({ limit: 6 })
   const [selectedItem, setSelectedItem] = useState<CollectedItem | null>(null)
   const [selectedQrPreviewItem, setSelectedQrPreviewItem] = useState<CollectedItem | null>(null)
@@ -117,7 +118,7 @@ export default function CollectedItemsPage() {
         <p className="text-slate-500">Track your claimed items and complete collections.</p>
       </div>
 
-      {error ? <p className="text-sm text-rose-600">{error}</p> : null}
+      {error && hasItems ? <p className="text-sm text-rose-600">{error}</p> : null}
 
       {isLoading ? (
         <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -161,7 +162,19 @@ export default function CollectedItemsPage() {
         </div>
       ) : null}
 
-      {!isLoading && !hasItems ? (
+      {!isLoading && !hasItems && error ? (
+        <div role="alert" className="rounded-2xl bg-white p-8 text-center">
+          <h2 className="text-xl font-bold text-slate-900">Your collected items did not load</h2>
+          <p className="mx-auto mt-2 max-w-[45ch] text-sm text-slate-500">
+            This is usually brief. Your items are safe.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <Button onClick={() => void reload()}>Try again</Button>
+          </div>
+        </div>
+      ) : null}
+
+      {!isLoading && !hasItems && !error ? (
         <div className="rounded-2xl bg-white p-8 text-center">
           <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-lime-100">
             <img src={cautionIcon} alt="Caution" className="h-7 w-7" />
