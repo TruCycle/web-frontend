@@ -5,6 +5,7 @@ import {
   scanQrCode,
 } from '@/features/items/api/itemsApi'
 import type { CollectedItem } from '@/features/items/types'
+import { withLoadRetry } from '@/shared/lib/api/loadRetry'
 import type { PaginationMeta } from '@/shared/types/pagination'
 
 interface UseCollectedItemsOptions {
@@ -32,7 +33,7 @@ export function useCollectedItems(options: UseCollectedItemsOptions = {}) {
     try {
       setIsLoading(true)
       setError(null)
-      const response = await fetchCollectedItems({ page: targetPage, limit })
+      const response = await withLoadRetry(() => fetchCollectedItems({ page: targetPage, limit }))
       setItems(response.items)
       setPagination(response.pagination)
       if (response.pagination.page !== targetPage) {
