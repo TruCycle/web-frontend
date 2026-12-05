@@ -35,6 +35,7 @@ jobs:
       - run: npm run test:consent
       - run: npx puppeteer browsers install chrome
       - run: npm run test:consent:browser
+      - run: npm run test:investor-events
       - run: npm run test:session
       - run: npm run test:socket
       - run: npm run test:messaging
