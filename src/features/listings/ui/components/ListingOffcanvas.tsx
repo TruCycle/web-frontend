@@ -10,6 +10,8 @@ import { createOrFindRoom } from '@/features/messaging/api/messagingApi'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { donorListingStatusLabel } from '@/features/listings/ui/listingStatus'
 import { listingRequestSummary, withClaimApproved } from '@/features/listings/ui/listingRequests'
+import { ReviewDialog } from '@/features/reviews/ui/ReviewDialog'
+import { donorReviewTargets, type ReviewTarget } from '@/features/reviews/lib/reviewTargets'
 import { COMMUNITY_MEMBER_LABEL } from '@/shared/utils/publicName'
 
 type PanelView = 'details' | 'requests' | 'approved'
@@ -210,6 +212,7 @@ export function ListingOffcanvas({ isOpen, item, onClose, onClaimApproved }: Lis
   const [approvedRequests, setApprovedRequests] = useState<CollectorRequest[]>([])
   const [approvingRequestId, setApprovingRequestId] = useState<string | null>(null)
   const [openingChatRequestId, setOpeningChatRequestId] = useState<string | null>(null)
+  const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null)
   // Approvals made in this panel, so "All requests" shows them before the list refetches.
   const [approvedHere, setApprovedHere] = useState<readonly string[]>([])
 
@@ -418,6 +421,16 @@ export function ListingOffcanvas({ isOpen, item, onClose, onClaimApproved }: Lis
                     ) : (
                       <p className="text-sm text-[#121212BF]">No collector requests yet.</p>
                     )}
+                    {donorReviewTargets(item).map((target) => (
+                      <Button
+                        key={target.userId}
+                        variant="secondary"
+                        className="w-full"
+                        onClick={() => setReviewTarget(target)}
+                      >
+                        Leave a review for {target.name}
+                      </Button>
+                    ))}
                   </div>
                 ) : null}
 
@@ -530,6 +543,7 @@ export function ListingOffcanvas({ isOpen, item, onClose, onClaimApproved }: Lis
           </div>
         </div>
       </aside>
+      <ReviewDialog target={reviewTarget} onClose={() => setReviewTarget(null)} onSubmitted={() => success('Review sent', 'Thank you for reviewing this handoff.')} />
     </>,
     document.body,
   )

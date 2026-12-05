@@ -7,12 +7,15 @@ interface CollectionSuccessDialogProps {
     isOpen: boolean;
     onClose: () => void;
     itemName?: string;
+    /** Opens the review form for the donor. Without it the button just closes the dialog. */
+    onLeaveReview?: () => void;
 }
 
 export const CollectionSuccessDialog: React.FC<CollectionSuccessDialogProps> = ({
     isOpen,
     onClose,
-    itemName = 'iPhone12 Pro'
+    itemName = 'item',
+    onLeaveReview,
 }) => {
     return (
         <Modal isOpen={isOpen} onClose={onClose} position="center">
@@ -28,9 +31,14 @@ export const CollectionSuccessDialog: React.FC<CollectionSuccessDialogProps> = (
                     the {itemName} item
                 </p>
 
-                <Button className="w-full max-w-[220px]" onClick={onClose}>
+                <Button className="w-full max-w-[220px]" onClick={onLeaveReview ?? onClose}>
                     Leave a Review
                 </Button>
+                {onLeaveReview ? (
+                    <Button variant="secondary" className="w-full max-w-[220px]" onClick={onClose}>
+                        Not now
+                    </Button>
+                ) : null}
             </div>
         </Modal>
     );
