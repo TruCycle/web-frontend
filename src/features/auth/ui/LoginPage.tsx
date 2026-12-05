@@ -6,6 +6,7 @@ import { ApiError } from '@/shared/types/network'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { classNames } from '@/shared/utils/classNames'
 import { authReturnPath } from '@/shared/lib/auth/returnPath'
+import { withPendingHandoff } from '@/features/handoff/lib/handoffReturn'
 import { AuthCheckbox } from './components/AuthCheckbox'
 import { GoogleSignInButton } from './components/GoogleSignInButton'
 import { PasswordVisibilityIcon } from './components/PasswordVisibilityIcon'
@@ -36,7 +37,7 @@ const initialFormValues: LoginFormValues = {
 
 export default function LoginPage() {
   const location = useLocation()
-  const redirectTo = authReturnPath(location.state)
+  const redirectTo = withPendingHandoff(authReturnPath(location.state))
   const needsSignIn = Boolean(location.state && typeof location.state === 'object' && 'reason' in location.state && location.state.reason === 'sign-in-required')
   useGoogleOneTap({ redirectTo })
   const [formValues, setFormValues] = useState(initialFormValues)

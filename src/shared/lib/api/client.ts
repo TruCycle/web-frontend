@@ -71,15 +71,17 @@ async function requestOnce<T>(url: string, init: RequestInit, signal: AbortSigna
     const response = await fetch(url, { ...init, signal: controller.signal })
     if (!response.ok) {
       let message = 'Request failed with status ' + response.status
+      let code: string | undefined
       try {
         const payload: unknown = await response.json()
+        if (payload && typeof payload === 'object' && 'code' in payload && typeof payload.code === 'string') code = payload.code.slice(0, 64)
         if (payload && typeof payload === 'object' && 'message' in payload && typeof payload.message === 'string') message = payload.message
         else if (payload && typeof payload === 'object' && 'message' in payload && Array.isArray(payload.message)) {
           const messages = payload.message.filter((value): value is string => typeof value === 'string' && Boolean(value.trim()))
           if (messages.length) message = messages.slice(0, 10).map((value) => value.slice(0, 300)).join('; ')
         }
       } catch { /* Retain status when an error body is unavailable. */ }
-      throw new ApiError(message, response.status)
+      throw new ApiError(message, response.status, code)
     }
     return response.status === 204 ? undefined as T : await readBody(response)
   }
