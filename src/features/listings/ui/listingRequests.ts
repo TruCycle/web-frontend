@@ -1,4 +1,5 @@
 import type { DonorListingItem } from '@/features/listings/types'
+import { COMMUNITY_MEMBER_LABEL } from '@/shared/utils/publicName'
 
 export interface ListingRequestEntry {
   readonly id: string
@@ -63,7 +64,7 @@ export function listingRequestSummary(
     activeCountLabel: activeCount > 0 ? requestsLabel(activeCount) : null,
     entries: item.claims.map((claim) => ({
       id: claim.id,
-      name: claim.collector?.name ?? 'Unknown collector',
+      name: claim.collector?.name ?? COMMUNITY_MEMBER_LABEL,
       statusLabel: claimStatusLabel(claim.status),
     })),
   }

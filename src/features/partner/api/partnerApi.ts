@@ -1,6 +1,7 @@
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
+import { publicFirstName } from '@/shared/utils/publicName'
 import type {
   CreatePartnerShopPayload,
   FetchPartnerItemsParams,
@@ -68,11 +69,7 @@ function readCollectorName(claim: Record<string, unknown>): string | null {
     return explicitName
   }
 
-  const firstName = readString(collector.first_name) ?? readString(collector.firstName) ?? ''
-  const lastName = readString(collector.last_name) ?? readString(collector.lastName) ?? ''
-  const fullName = `${firstName} ${lastName}`.trim()
-
-  return fullName || null
+  return publicFirstName(collector)
 }
 
 function mapShop(value: unknown): PartnerShop | null {
