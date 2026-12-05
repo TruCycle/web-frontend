@@ -146,11 +146,6 @@ export default function SignupPage({
       className={className}
       formTitle="Welcome to TruCycle"
       formDescription="Create your free account to start making an impact"
-      showcase={{
-        avatarSrc: '/profile-picture.jpg',
-        quote:
-          'TruCycle makes donating my unused items easy, secure, and straightforward.',
-      }}
       footer={
         <p className={authFooterCopyClassName}>
           Already have an account?{' '}

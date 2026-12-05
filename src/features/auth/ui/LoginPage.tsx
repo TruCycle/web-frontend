@@ -100,11 +100,6 @@ export default function LoginPage() {
     <AuthPageFrame
       formTitle="Login"
       formDescription="Enter the details below to login to your account"
-      showcase={{
-        avatarLabel: 'SL',
-        quote:
-          'TruCycle makes donating my unused items easy, secure, and straightforward.',
-      }}
       footer={
         <p className={authFooterCopyClassName}>
           Don&apos;t have an account?{' '}

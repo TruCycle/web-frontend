@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom'
 import { usePageMeta } from '@/shared/hooks/usePageMeta'
 import logoSrc from '@/assets/logo.svg'
 import checkIconSrc from '@/assets/icons/check.svg'
-import starIconSrc from '@/assets/icons/star.svg'
 import { classNames } from '@/shared/utils/classNames'
 
 const defaultBenefits = [
@@ -13,15 +12,9 @@ const defaultBenefits = [
 ]
 
 interface AuthShowcaseProps {
-  readonly quote: string
-  readonly avatarLabel?: string
-  readonly avatarSrc?: string
-  readonly dateLabel?: string
   readonly titlePrefix?: string
   readonly titleAccent?: string
   readonly benefits?: readonly string[]
-  readonly authorName?: string
-  readonly authorRole?: string
 }
 
 interface AuthPageFrameProps {
@@ -34,15 +27,9 @@ interface AuthPageFrameProps {
 }
 
 function AuthShowcasePanel({
-  quote,
-  avatarLabel = 'SL',
-  avatarSrc,
-  dateLabel = 'Jan 2026',
   titlePrefix = "Join London's",
   titleAccent = 'circular economy.',
   benefits = defaultBenefits,
-  authorName = 'Sophie, London',
-  authorRole = 'Sustainable Living Enthusiast',
 }: AuthShowcaseProps) {
   return (
     <aside className="flex h-full basis-[50%] flex-col justify-between gap-7 rounded-[25px] bg-tc-auth-hero px-[6rem] py-8 text-tc-auth-heroText max-[900px]:hidden">
@@ -78,48 +65,6 @@ function AuthShowcasePanel({
           ))}
         </ul>
 
-        <article className="rounded-[20px] border border-1.5 border-tc-auth-testimonialBorder bg-tc-auth-card px-10 py-8 shadow-tc-auth-card">
-          <div className="flex items-center gap-3">
-            {avatarSrc ? (
-              <img
-                alt=""
-                className="h-[50px] w-[50px] rounded-full object-cover"
-                src={avatarSrc}
-              />
-            ) : (
-              <span
-                aria-hidden
-                className="inline-flex h-[50px] w-[50px] items-center justify-center rounded-full bg-tc-auth-avatar text-[0.8rem] font-bold text-tc-auth-avatarText"
-              >
-                {avatarLabel}
-              </span>
-            )}
-            <div>
-              <p className="m-0 text-base text-tc-auth-author">
-                {authorName}
-              </p>
-              <p className="mt-[0.15rem] text-sm text-tc-auth-authorRole">
-                {authorRole}
-              </p>
-            </div>
-          </div>
-          <p className="my-4 text-md text-tc-auth-quote">
-            {quote}
-          </p>
-          <div className="flex items-center justify-between text-xs text-tc-auth-meta">
-            <span>{dateLabel}</span>
-            <span aria-hidden className="inline-flex items-center gap-0">
-              {Array.from({ length: 5 }, (_, index) => (
-                <img
-                  key={`star-${index + 1}`}
-                  alt=""
-                  className="h-6 w-6 shrink-0"
-                  src={starIconSrc}
-                />
-              ))}
-            </span>
-          </div>
-        </article>
       </section>
 
     </aside>
@@ -146,18 +91,9 @@ export function AuthPageFrame({
     >
       <div className="flex h-full w-full overflow-hidden bg-tc-auth-panel">
         <AuthShowcasePanel
-          quote={
-            showcase?.quote ??
-            'TruCycle makes donating my unused items easy, secure, and straightforward.'
-          }
-          avatarLabel={showcase?.avatarLabel}
-          avatarSrc={showcase?.avatarSrc}
-          dateLabel={showcase?.dateLabel}
           titlePrefix={showcase?.titlePrefix}
           titleAccent={showcase?.titleAccent}
           benefits={showcase?.benefits}
-          authorName={showcase?.authorName}
-          authorRole={showcase?.authorRole}
         />
 
         <section className="flex h-full basis-[50%] flex-col overflow-y-auto px-[6rem] py-[5rem] max-[900px]:basis-full max-[900px]:px-[3rem] max-[900px]:pb-[3rem] max-[900px]:pt-[2.4rem] max-sm:px-[2rem] max-sm:pb-8 max-sm:pt-[3rem]">
