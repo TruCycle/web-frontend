@@ -49,6 +49,7 @@ function fixture() {
   const calls = { imports: 0, inits: 0, optins: 0, optouts: 0, stopped: 0, events: [] }
   let options
   const sdk = {
+    _send_request() {},
     init(_token, value) { calls.inits += 1; options = value },
     opt_in_capturing() { calls.optins += 1 },
     opt_out_capturing() { calls.optouts += 1 },

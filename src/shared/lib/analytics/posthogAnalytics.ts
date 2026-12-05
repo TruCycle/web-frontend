@@ -2,12 +2,14 @@ import type { PostHog } from 'posthog-js'
 import { isCurrentAuthenticationPath } from './authenticationPath'
 import { clearAnalyticsCookies } from './clearAnalyticsCookies'
 import { getTrackingConsentStatus } from './trackingConsent'
+import { guardPostHogDelivery } from './posthogDeliveryConsent'
 
 let client: PostHog | null = null
 let loading: Promise<void> | null = null
 let isEnabled = false
 let pendingPath: string | null = null
 let lastPageview: string | null = null
+let deliveryConsent: ReturnType<typeof guardPostHogDelivery> = null
 const sensitiveUrlProperties = new Set([
   '$current_url', '$referrer', '$referring_domain', '$initial_current_url',
   '$initial_referrer', '$initial_referring_domain', '$session_entry_url',
@@ -30,6 +32,7 @@ function capturePendingPageview(): void {
 
 export function syncPostHogConsent(): void {
   if (getTrackingConsentStatus() !== 'accepted') {
+    deliveryConsent?.revoke()
     isEnabled = false
     pendingPath = null
     lastPageview = null
@@ -51,6 +54,7 @@ export function syncPostHogConsent(): void {
     return
   }
   if (isCurrentAuthenticationPath()) {
+    deliveryConsent?.revoke()
     pendingPath = null
     lastPageview = null
     return
@@ -65,6 +69,12 @@ export function syncPostHogConsent(): void {
   if (!token || loading) return
   loading = import('posthog-js').then(({ default: posthog }) => {
     if (getTrackingConsentStatus() !== 'accepted' || isCurrentAuthenticationPath()) return
+    const delivery = deliveryConsent ?? guardPostHogDelivery(posthog, () =>
+      getTrackingConsentStatus() === 'accepted' && !isCurrentAuthenticationPath(),
+    )
+    // An incompatible SDK must leave optional analytics disabled.
+    if (!delivery) return
+    deliveryConsent = delivery
     const host = import.meta.env.VITE_POSTHOG_HOST?.trim()
     posthog.init(token, {
       ...(host ? { api_host: host } : {}), defaults: '2026-01-30',
@@ -73,10 +83,12 @@ export function syncPostHogConsent(): void {
       disable_session_recording: true, advanced_disable_flags: true,
       disable_external_dependency_loading: true, disable_surveys: true,
       disable_conversations: true, disable_product_tours: true,
+      // Avoid asynchronous compression between the delivery check and transport.
+      disable_compression: true,
       save_campaign_params: false, save_referrer: false,
       property_denylist: [...sensitiveUrlProperties],
-      before_send: (event) => getTrackingConsentStatus() === 'accepted' && !isCurrentAuthenticationPath()
-        ? withoutUrlProperties(event) as typeof event
+      before_send: (event) => event && getTrackingConsentStatus() === 'accepted' && !isCurrentAuthenticationPath()
+        ? delivery.allow(withoutUrlProperties(event) as typeof event)
         : null,
     })
     client = posthog
