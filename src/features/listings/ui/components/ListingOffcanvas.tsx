@@ -10,6 +10,7 @@ import { createOrFindRoom } from '@/features/messaging/api/messagingApi'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { donorListingStatusLabel } from '@/features/listings/ui/listingStatus'
 import { listingRequestSummary, withClaimApproved } from '@/features/listings/ui/listingRequests'
+import { DONOR_EXCHANGE_ACTIVITY_POINTS, formatActivityPoints } from '@/features/gamification/activityPoints'
 import { ReviewDialog } from '@/features/reviews/ui/ReviewDialog'
 import { donorReviewTargets, type ReviewTarget } from '@/features/reviews/lib/reviewTargets'
 import { COMMUNITY_MEMBER_LABEL } from '@/shared/utils/publicName'
@@ -95,21 +96,6 @@ function formatListedDate(value: string | null): string {
   return date
     .toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     .toUpperCase()
-}
-
-function formatReward(item: DonorListingItem): string {
-  if (item.reward === null) {
-    return 'Pending'
-  }
-
-  const normalizedReward =
-    Math.abs(item.reward - Math.trunc(item.reward)) < 0.001
-      ? String(Math.trunc(item.reward))
-      : item.reward.toFixed(1)
-
-  return item.rewardCurrency
-    ? `${normalizedReward} ${item.rewardCurrency}`
-    : normalizedReward
 }
 
 function isPendingClaimStatus(status: string): boolean {
@@ -393,9 +379,9 @@ export function ListingOffcanvas({ isOpen, item, onClose, onClaimApproved }: Lis
                     </p>
                   </div>
                   <div className="rounded-xl border border-[#A4F5A6] bg-[#F8FAFC] px-6 py-5">
-                    <p className="text-xs tracking-wide text-[#222222BF]">REWARD</p>
+                    <p className="text-xs tracking-wide text-[#222222BF]">ACTIVITY POINTS</p>
                     <p className="mt-2 inline-flex rounded-full border border-[#E2E8F0] px-2.5 py-1 text-xs font-semibold text-[#121212]">
-                      {formatReward(item)}
+                      {formatActivityPoints(DONOR_EXCHANGE_ACTIVITY_POINTS)}
                     </p>
                   </div>
                 </div>
