@@ -9,7 +9,11 @@ import { approveDonorListingClaim } from '@/features/listings/api/listingsApi'
 import { createOrFindRoom } from '@/features/messaging/api/messagingApi'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { donorListingStatusLabel } from '@/features/listings/ui/listingStatus'
-import { listingRequestSummary } from '@/features/listings/ui/listingRequests'
+import { listingRequestSummary, withClaimApproved } from '@/features/listings/ui/listingRequests'
+import { DONOR_EXCHANGE_ACTIVITY_POINTS, formatActivityPoints } from '@/features/gamification/activityPoints'
+import { ReviewDialog } from '@/features/reviews/ui/ReviewDialog'
+import { donorReviewTargets, type ReviewTarget } from '@/features/reviews/lib/reviewTargets'
+import { COMMUNITY_MEMBER_LABEL } from '@/shared/utils/publicName'
 
 type PanelView = 'details' | 'requests' | 'approved'
 
@@ -26,6 +30,8 @@ interface ListingOffcanvasProps {
   readonly isOpen: boolean
   readonly item: DonorListingItem | null
   readonly onClose: () => void
+  /** Called once the API confirms an approval, so the list behind the panel can update. */
+  readonly onClaimApproved?: (claimId: string) => void
 }
 
 function toInitials(name: string): string {
@@ -92,21 +98,6 @@ function formatListedDate(value: string | null): string {
     .toUpperCase()
 }
 
-function formatReward(item: DonorListingItem): string {
-  if (item.reward === null) {
-    return 'Pending'
-  }
-
-  const normalizedReward =
-    Math.abs(item.reward - Math.trunc(item.reward)) < 0.001
-      ? String(Math.trunc(item.reward))
-      : item.reward.toFixed(1)
-
-  return item.rewardCurrency
-    ? `${normalizedReward} ${item.rewardCurrency}`
-    : normalizedReward
-}
-
 function isPendingClaimStatus(status: string): boolean {
   const normalized = status.toLowerCase()
   return normalized === 'pending' || normalized === 'pending_approval'
@@ -127,7 +118,7 @@ function toCollectorRequest(item: DonorListingItem, claim: ListingClaim): Collec
   return {
     id: claim.id,
     collectorId: claim.collector?.id ?? null,
-    name: claim.collector?.name ?? 'Unknown collector',
+    name: claim.collector?.name ?? COMMUNITY_MEMBER_LABEL,
     message:
       claim.message ??
       `Interested in collecting "${item.title}".`,
@@ -199,7 +190,7 @@ function CollectorCard({
   )
 }
 
-export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProps) {
+export function ListingOffcanvas({ isOpen, item, onClose, onClaimApproved }: ListingOffcanvasProps) {
   const navigate = useNavigate()
   const { success, error } = useToast()
   const [view, setView] = useState<PanelView>('details')
@@ -207,6 +198,9 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
   const [approvedRequests, setApprovedRequests] = useState<CollectorRequest[]>([])
   const [approvingRequestId, setApprovingRequestId] = useState<string | null>(null)
   const [openingChatRequestId, setOpeningChatRequestId] = useState<string | null>(null)
+  const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null)
+  // Approvals made in this panel, so "All requests" shows them before the list refetches.
+  const [approvedHere, setApprovedHere] = useState<readonly string[]>([])
 
   useEffect(() => {
     if (!isOpen) {
@@ -238,6 +232,7 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
     const requests = splitRequests(item)
     setPendingRequests(requests.pending)
     setApprovedRequests(requests.approved)
+    setApprovedHere([])
     setView('details')
   }, [item])
 
@@ -250,7 +245,12 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
     return null
   }
 
-  const requestSummary = listingRequestSummary(item)
+  const requestSummary = listingRequestSummary(
+    approvedHere.reduce<DonorListingItem>(
+      (current, claimId) => withClaimApproved([current], claimId, null)[0] ?? current,
+      item,
+    ),
+  )
 
   const approveRequest = async (requestId: string) => {
     const request = pendingRequests.find((entry) => entry.id === requestId)
@@ -268,6 +268,8 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
         ...currentApproved,
         { ...request, status: 'Approved' },
       ])
+      setApprovedHere((current) => [...current, request.id])
+      onClaimApproved?.(request.id)
       success('Claim approved', `${request.name} can now coordinate the handoff.`)
     } catch {
       error('Approval failed', 'Unable to approve this claim right now.')
@@ -377,9 +379,9 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
                     </p>
                   </div>
                   <div className="rounded-xl border border-[#A4F5A6] bg-[#F8FAFC] px-6 py-5">
-                    <p className="text-xs tracking-wide text-[#222222BF]">REWARD</p>
+                    <p className="text-xs tracking-wide text-[#222222BF]">ACTIVITY POINTS</p>
                     <p className="mt-2 inline-flex rounded-full border border-[#E2E8F0] px-2.5 py-1 text-xs font-semibold text-[#121212]">
-                      {formatReward(item)}
+                      {formatActivityPoints(DONOR_EXCHANGE_ACTIVITY_POINTS)}
                     </p>
                   </div>
                 </div>
@@ -405,6 +407,16 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
                     ) : (
                       <p className="text-sm text-[#121212BF]">No collector requests yet.</p>
                     )}
+                    {donorReviewTargets(item).map((target) => (
+                      <Button
+                        key={target.userId}
+                        variant="secondary"
+                        className="w-full"
+                        onClick={() => setReviewTarget(target)}
+                      >
+                        Leave a review for {target.name}
+                      </Button>
+                    ))}
                   </div>
                 ) : null}
 
@@ -517,6 +529,7 @@ export function ListingOffcanvas({ isOpen, item, onClose }: ListingOffcanvasProp
           </div>
         </div>
       </aside>
+      <ReviewDialog target={reviewTarget} onClose={() => setReviewTarget(null)} onSubmitted={() => success('Review sent', 'Thank you for reviewing this handoff.')} />
     </>,
     document.body,
   )

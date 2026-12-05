@@ -7,6 +7,7 @@ import { WebSocketClient } from '@/shared/lib/websocket/client'
 import { captureStoredSession, isSameSessionIdentity } from '@/shared/lib/auth/session'
 import { unreadChangedEvent } from '@/features/messaging/lib/unreadEvents'
 import { useToast } from '@/shared/ui/toast/useToast'
+import { publicFirstName } from '@/shared/utils/publicName'
 
 interface MessagingServerEvents extends Record<string, (...args: never[]) => void> {
   'message:new': (message: RoomMessage) => void
@@ -19,10 +20,7 @@ interface MessagingServerEvents extends Record<string, (...args: never[]) => voi
 type MessagingClientEvents = Record<string, (...args: never[]) => void>
 
 function getSenderName(message: RoomMessage): string {
-  const firstName = message.sender?.firstName?.trim() ?? ''
-  const lastName = message.sender?.lastName?.trim() ?? ''
-  const fullName = `${firstName} ${lastName}`.trim()
-  return fullName || 'your contact'
+  return publicFirstName({ firstName: message.sender?.firstName })
 }
 
 function getMessagePreview(message: RoomMessage): string {

@@ -2,6 +2,7 @@ import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
 import { outwardPostcode } from '@/shared/utils/outwardPostcode'
+import { COMMUNITY_MEMBER_LABEL, publicFirstName } from '@/shared/utils/publicName'
 import { ApiError } from '@/shared/types/network'
 import type {
   BrowseItem,
@@ -68,7 +69,7 @@ function normalizeImage(value: unknown): ItemImage | null {
 
 function formatOwnerName(owner: Record<string, unknown> | null): string {
   if (!owner) {
-    return 'Unknown donor'
+    return COMMUNITY_MEMBER_LABEL
   }
 
   const explicitName = readString(owner.name)
@@ -76,10 +77,7 @@ function formatOwnerName(owner: Record<string, unknown> | null): string {
     return explicitName
   }
 
-  const firstName = readString(owner.firstName) ?? readString(owner.first_name) ?? ''
-  const lastName = readString(owner.lastName) ?? readString(owner.last_name) ?? ''
-  const fullName = `${firstName} ${lastName}`.trim()
-  return fullName || 'Unknown donor'
+  return publicFirstName(owner)
 }
 
 function formatLocationLabel(item: Record<string, unknown> | null): string {
@@ -172,6 +170,7 @@ function mapCollectedItem(value: unknown): CollectedItem | null {
       qrCode: readString(item.qr_code),
       image: firstImage ?? null,
       ownerName: formatOwnerName(owner),
+      ownerId: readString(owner?.id),
       locationLabel: formatLocationLabel(item),
       dropoffLocationId: readString(dropoffLocation?.id),
     },
