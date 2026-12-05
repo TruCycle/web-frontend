@@ -9,6 +9,10 @@ const cookieSections = [
     body: 'TruCycle uses a small number of cookies and similar technologies to remember consent choices, measure site usage, and understand whether marketing activity is helping people discover the platform.',
   },
   {
+    title: 'PostHog Analytics (EU)',
+    body: 'With your consent, PostHog in the European Union (EU) uses cookies and similar browser storage to measure site usage and help us improve TruCycle. It stays off until you allow optional tracking. You can withdraw consent at any time using Reject optional tracking below; this stops future optional tracking and removes the optional analytics storage managed by TruCycle.',
+  },
+  {
     title: 'Why We Use Them',
     body: 'These technologies help us keep the site functioning smoothly, understand which pages and journeys are useful, and measure campaign performance so we can improve how TruCycle grows.',
   },

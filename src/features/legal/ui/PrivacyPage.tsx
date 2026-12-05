@@ -11,6 +11,10 @@ const privacySections = [
     body: 'We use your information to power listings, support exchanges, secure accounts, improve product performance, and keep core app features working reliably.',
   },
   {
+    title: 'Optional Analytics',
+    body: 'With your consent, we use PostHog in the European Union (EU) to measure site usage and improve TruCycle. Optional analytics stays off until you accept it. You can withdraw consent at any time in Cookie preferences on our Cookie Policy page. Withdrawing consent turns off future optional tracking without preventing you from using TruCycle.',
+  },
+  {
     title: 'Sharing Item Photos And Descriptions',
     body: 'Show the item rather than the people or home around it. Keep personal documents, house numbers, vehicle number plates and unnecessary views of home interiors out of photos. Avoid putting private contact or exact address details into public descriptions.',
   },
