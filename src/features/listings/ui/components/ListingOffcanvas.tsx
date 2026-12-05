@@ -12,6 +12,7 @@ import { donorListingStatusLabel } from '@/features/listings/ui/listingStatus'
 import { listingRequestSummary } from '@/features/listings/ui/listingRequests'
 import { ReviewDialog } from '@/features/reviews/ui/ReviewDialog'
 import { donorReviewTargets, type ReviewTarget } from '@/features/reviews/lib/reviewTargets'
+import { COMMUNITY_MEMBER_LABEL } from '@/shared/utils/publicName'
 
 type PanelView = 'details' | 'requests' | 'approved'
 
@@ -129,7 +130,7 @@ function toCollectorRequest(item: DonorListingItem, claim: ListingClaim): Collec
   return {
     id: claim.id,
     collectorId: claim.collector?.id ?? null,
-    name: claim.collector?.name ?? 'Unknown collector',
+    name: claim.collector?.name ?? COMMUNITY_MEMBER_LABEL,
     message:
       claim.message ??
       `Interested in collecting "${item.title}".`,
