@@ -5,6 +5,7 @@ import {
   fetchCollectedItems,
 } from '@/features/items/api/itemsApi'
 import type { BrowseItem } from '@/features/items/types'
+import { withLoadRetry } from '@/shared/lib/api/loadRetry'
 
 interface CollectorDashboardFilters {
   readonly search: string
@@ -75,7 +76,10 @@ export function useCollectorDashboard(enabled: boolean = true, postcode?: string
       setIsLoadingStats(true)
       setCompletedExchanges(null)
       // This endpoint is collector-scoped; /items/me/impact is donor-scoped.
-      const completed = await fetchCollectedItems({ claimStatus: 'complete', page: 1, limit: 1, signal: request.signal })
+      const completed = await withLoadRetry(
+        () => fetchCollectedItems({ claimStatus: 'complete', page: 1, limit: 1, signal: request.signal }),
+        { signal: request.signal },
+      )
       if (request.signal.aborted) return
       setCompletedExchanges(completed.pagination.total)
     } catch {

@@ -21,6 +21,7 @@ import { ListingOffcanvas } from '@/features/listings/ui/components/ListingOffca
 import { useToast } from '@/shared/ui/toast/useToast'
 import { useAuthSession } from '@/shared/context/useAuthSession'
 import { fetchImpactMetrics } from '@/features/items/api/itemsApi'
+import { withLoadRetry } from '@/shared/lib/api/loadRetry'
 import type { BrowseItem, ImpactMetrics } from '@/features/items/types'
 import type { DonorListingItem } from '@/features/listings/types'
 import { NewItemButton } from '@/shared/ui/button/NewItemButton'
@@ -122,7 +123,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (!showStats) return
     let active = true
-    fetchImpactMetrics()
+    withLoadRetry(fetchImpactMetrics)
       .then(metrics => { if (active) setImpact(metrics) })
       .catch(() => { if (active) setImpact(null) })
     return () => { active = false }
