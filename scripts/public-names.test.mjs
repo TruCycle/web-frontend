@@ -62,3 +62,33 @@ test('partner items never show a collector last name or email', async () => {
   assert.equal(result.items[0].collectorName, 'Jane')
   assert.doesNotMatch(JSON.stringify(result), PRIVATE)
 })
+
+test('a blank firstName still falls back to first_name', () => {
+  const { publicFirstName } = load('src/shared/utils/publicName.ts')
+  assert.equal(publicFirstName({ firstName: '', first_name: 'Jane', lastName: 'Zzlastname' }), 'Jane')
+  assert.equal(publicFirstName({ firstName: '   ', first_name: ' Jane ' }), 'Jane')
+  assert.equal(publicFirstName({ firstName: 42, first_name: 'Jane' }), 'Jane')
+  assert.equal(publicFirstName({ firstName: '', first_name: '' }), 'Community member')
+})
+
+test('messaging shows other members through the shared helper, never a last name', () => {
+  for (const file of ['src/features/messaging/ui/MessagingPage.tsx', 'src/features/messaging/hooks/useMessageAlerts.ts']) {
+    const source = fs.readFileSync(path.join(root, file), 'utf8')
+    assert.match(source, /publicFirstName\(/, file)
+    assert.doesNotMatch(source, /lastName/, file)
+  }
+})
+
+test('one fallback label everywhere: no "TruCycle member", "Unknown collector" or "Unknown donor" left', () => {
+  const files = []
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full)
+    }
+  }
+  walk(path.join(root, 'src'))
+  const leftovers = files.filter((file) => /TruCycle member|Unknown collector|Unknown donor/.test(fs.readFileSync(file, 'utf8')))
+  assert.deepEqual(leftovers.map((file) => path.relative(root, file)), [])
+})

@@ -108,6 +108,7 @@ test('mounted message alerts refresh from incoming, private read and reconnect e
     '@/features/messaging/lib/playIncomingMessageTone': { playIncomingMessageTone() {} },
     '@/features/messaging/lib/unreadEvents': { unreadChangedEvent: 'unread-change' },
     '@/shared/ui/toast/useToast': { useToast: () => ({ info() {} }) },
+    '@/shared/utils/publicName': { publicFirstName: person => (typeof person?.firstName === 'string' && person.firstName.trim()) || 'Community member' },
     '@/shared/lib/auth/session': { getStoredSession: () => session, captureStoredSession: () => session, isSameSessionIdentity: capture => capture === session },
     '@/shared/lib/api/client': { apiRequest: async () => ({}) },
     '@/shared/lib/config/env': { env: { websocketUrl: 'https://synthetic.invalid', apiBaseUrl: '' } },
