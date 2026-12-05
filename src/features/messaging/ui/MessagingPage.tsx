@@ -6,6 +6,7 @@ import type { ActiveRoom, RoomMessage, RoomParticipant } from '@/features/messag
 import { useAuthSession } from '@/shared/context/useAuthSession'
 import { Button } from '@/shared/ui/button/Button'
 import { classNames } from '@/shared/utils/classNames'
+import { publicFirstName } from '@/shared/utils/publicName'
 import { MessageImageComposer } from './MessageImageComposer'
 import { PrivateMessageImage } from './PrivateMessageImage'
 
@@ -18,8 +19,7 @@ type MessageRow =
   | { readonly type: 'image-group'; readonly key: string; readonly messages: readonly RoomMessage[] }
 
 function formatParticipantName(participant: RoomParticipant): string {
-  const fullName = `${participant.firstName ?? ''} ${participant.lastName ?? ''}`.trim()
-  return fullName || 'Unknown user'
+  return publicFirstName({ firstName: participant.firstName })
 }
 
 function getRoomDisplayName(room: ActiveRoom, currentUserId?: string): string {
@@ -45,15 +45,13 @@ function getMessageSenderInitials(
   currentUserId?: string,
 ): string {
   if (message.sender) {
-    const fullName = `${message.sender.firstName ?? ''} ${message.sender.lastName ?? ''}`.trim()
-    if (fullName) {
-      return fullName
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0] ?? '')
-        .join('')
-        .toUpperCase()
-    }
+    const name = publicFirstName({ firstName: message.sender.firstName })
+    return name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0] ?? '')
+      .join('')
+      .toUpperCase()
   }
 
   if (activeRoom) {

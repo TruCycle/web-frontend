@@ -6,7 +6,9 @@ export const COMMUNITY_MEMBER_LABEL = 'Community member'
  * The backend already sends a public `name`; this covers records that only carry name fields.
  */
 export function publicFirstName(person: Record<string, unknown> | null | undefined): string {
-  const raw = person?.firstName ?? person?.first_name
-  const firstName = typeof raw === 'string' ? raw.trim() : ''
-  return firstName || COMMUNITY_MEMBER_LABEL
+  for (const raw of [person?.firstName, person?.first_name]) {
+    const firstName = typeof raw === 'string' ? raw.trim() : ''
+    if (firstName) return firstName
+  }
+  return COMMUNITY_MEMBER_LABEL
 }
