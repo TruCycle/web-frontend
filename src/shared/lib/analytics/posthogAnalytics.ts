@@ -38,10 +38,15 @@ export function syncPostHogConsent(): void {
     clearAnalyticsCookies((name) => name.startsWith('ph_'))
     const token = import.meta.env.VITE_POSTHOG_PROJECT_TOKEN?.trim()
     if (typeof window !== 'undefined' && token) {
-      try {
-        window.localStorage.removeItem(`ph_${token}_posthog`)
-        window.sessionStorage.removeItem(`ph_${token}_posthog`)
-      } catch { /* Storage may be unavailable; SDK capture remains opted out. */ }
+      // The SDK also keeps window identifiers outside its main persistence key.
+      // Keep its opt-out preference, but remove identifiers for this project.
+      for (const storageName of ['localStorage', 'sessionStorage'] as const) {
+        for (const suffix of ['posthog', 'window_id', 'primary_window_exists']) {
+          try {
+            window[storageName].removeItem(`ph_${token}_${suffix}`)
+          } catch { /* A blocked store must not prevent cleanup in the other. */ }
+        }
+      }
     }
     return
   }

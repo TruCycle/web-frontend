@@ -242,3 +242,21 @@ test('invalid records fail closed and expired rejection snapshots do not mutate 
   assert.equal(f.consent.getTrackingConsentStatus(now), 'unknown')
   assert.equal(f.storage.values.get(key), raw)
 })
+
+test('withdrawal removes PostHog window identifiers while preserving unrelated session keys', async () => {
+  const f = fixture()
+  f.consent.setTrackingConsentStatus('accepted')
+  f.posthog.trackPostHogPageview('/browse')
+  await flushImports()
+  for (const suffix of ['posthog', 'window_id', 'primary_window_exists']) {
+    f.storage.values.set(`ph_synthetic-project_${suffix}`, 'synthetic-identifier')
+  }
+  f.storage.values.set('tc_handoff_pending', 'preserve')
+  f.storage.values.set('ph_other-project_window_id', 'preserve')
+  f.consent.setTrackingConsentStatus('rejected'); f.sync()
+  for (const suffix of ['posthog', 'window_id', 'primary_window_exists']) {
+    assert.equal(f.storage.values.has(`ph_synthetic-project_${suffix}`), false, suffix)
+  }
+  assert.equal(f.storage.values.get('tc_handoff_pending'), 'preserve')
+  assert.equal(f.storage.values.get('ph_other-project_window_id'), 'preserve')
+})
