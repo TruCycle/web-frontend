@@ -1,4 +1,5 @@
 import { apiRequest } from '@/shared/lib/api/client'
+import { COMMUNITY_MEMBER_LABEL } from '@/shared/utils/publicName'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
 import type {
@@ -409,7 +410,7 @@ function normalizeIndividualEntry(value: unknown): IndividualLeaderboardEntry | 
   return {
     rank: readNumber(record.rank) ?? 0,
     userId,
-    name: readString(record.name) ?? 'TruCycle member',
+    name: readString(record.name) ?? COMMUNITY_MEMBER_LABEL,
     postcode: readString(record.postcode) ?? null,
     totalPoints: readNumber(record.totalPoints) ?? 0,
     currentLevel: readNumber(record.currentLevel) ?? 1,
