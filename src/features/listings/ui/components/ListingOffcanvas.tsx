@@ -11,6 +11,7 @@ import { useToast } from '@/shared/ui/toast/useToast'
 import { donorListingStatusLabel } from '@/features/listings/ui/listingStatus'
 import { listingRequestSummary } from '@/features/listings/ui/listingRequests'
 import { DONOR_EXCHANGE_ACTIVITY_POINTS, formatActivityPoints } from '@/features/gamification/activityPoints'
+import { COMMUNITY_MEMBER_LABEL } from '@/shared/utils/publicName'
 
 type PanelView = 'details' | 'requests' | 'approved'
 
@@ -113,7 +114,7 @@ function toCollectorRequest(item: DonorListingItem, claim: ListingClaim): Collec
   return {
     id: claim.id,
     collectorId: claim.collector?.id ?? null,
-    name: claim.collector?.name ?? 'Unknown collector',
+    name: claim.collector?.name ?? COMMUNITY_MEMBER_LABEL,
     message:
       claim.message ??
       `Interested in collecting "${item.title}".`,
