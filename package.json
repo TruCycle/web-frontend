@@ -25,6 +25,7 @@
     "test:headers": "node --test scripts/security-headers.test.mjs",
     "test:handoff-qr": "node --test scripts/handoff-qr.test.mjs",
     "test:review-flow": "node --test scripts/review-flow.test.mjs",
+    "test:approval-refresh": "node --test scripts/approval-refresh.test.mjs",
     "test:public-names": "node --test scripts/public-names.test.mjs",
     "test:load-retry": "node --test scripts/load-retry.test.mjs",
     "test:actions": "node --test scripts/pinned-actions.test.mjs",

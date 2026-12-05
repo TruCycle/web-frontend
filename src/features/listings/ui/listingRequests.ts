@@ -77,3 +77,32 @@ export function listingRequestSuffix(
   const label = listingRequestSummary(item)?.activeCountLabel
   return label ? ` - ${label}` : ''
 }
+
+/**
+ * The listings after the donor approved one request, so the list shows it straight away.
+ * The approved claim leads, as in the API's order; the refetch that follows has the final say.
+ */
+export function withClaimApproved(
+  listings: readonly DonorListingItem[],
+  claimId: string,
+  approvedAt: string | null,
+): DonorListingItem[] {
+  const target = listings.find((listing) => listing.claims.some((claim) => claim.id === claimId))
+  if (!target) {
+    return listings as DonorListingItem[]
+  }
+
+  return listings.map((listing) => {
+    if (listing !== target) {
+      return listing
+    }
+    const approved = listing.claims
+      .filter((claim) => claim.id === claimId)
+      .map((claim) => ({ ...claim, status: 'approved', approvedAt }))
+    return {
+      ...listing,
+      claimStatus: 'approved',
+      claims: [...approved, ...listing.claims.filter((claim) => claim.id !== claimId)],
+    }
+  })
+}
