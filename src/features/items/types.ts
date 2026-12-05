@@ -55,6 +55,8 @@ export interface CollectedItem {
     readonly qrCode: string | null
     readonly image: ItemImage | null
     readonly ownerName: string
+    /** The donor's user id, so the collector can review them after a completed handoff. */
+    readonly ownerId: string | null
     readonly locationLabel: string
     readonly dropoffLocationId: string | null
   }

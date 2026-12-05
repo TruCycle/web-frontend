@@ -44,6 +44,8 @@ jobs:
       - run: npm run test:headers
       - run: npm run test:handoff-qr
       - run: npm run test:activity-points
+      - run: npm run test:review-flow
+      - run: npm run test:approval-refresh
       - run: npm run test:public-names
       - run: npm run test:load-retry
       - run: npm run test:actions
