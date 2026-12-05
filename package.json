@@ -35,7 +35,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:consent:browser": "node --test scripts/posthog-delivery-browser.test.mjs",
-    "test:investor-events": "node --test scripts/investor-events.test.mjs"
+    "test:investor-events": "node --test scripts/investor-events.test.mjs",
+    "test:investor:browser": "node --test scripts/investor-delivery-browser.test.mjs scripts/investor-auth-browser.test.mjs"
   },
   "dependencies": {
     "@posthog/react": "^1.10.1",

@@ -13,7 +13,9 @@ const syntheticEnv = {
   VITE_POSTHOG_HOST: 'http://localhost/synthetic-posthog',
 }
 
-function fixture() {
+function fixture(appEnv, cachedUserId) {
+  const testEnv = { ...syntheticEnv, VITE_APP_ENV: appEnv }
+  let sdkUserId = cachedUserId
   const storage = { values: new Map(), readError: false, writeError: false, cookieError: false }
   const localStorage = {
     getItem(name) { if (storage.readError) throw Error('blocked'); return storage.values.get(name) ?? null },
@@ -46,15 +48,19 @@ function fixture() {
       return scripts.filter((script) => selector.includes(`"${script.dataset.analytics}"`))
     },
   }
-  const calls = { imports: 0, inits: 0, optins: 0, optouts: 0, stopped: 0, events: [] }
+  const calls = { imports: 0, inits: 0, optins: 0, optouts: 0, stopped: 0, events: [], identified: [], registered: [], resets: 0, sent: [] }
   let options
   const sdk = {
-    _send_request() {},
+    _send_request(request) { calls.sent.push(request) },
     init(_token, value) { calls.inits += 1; options = value },
     opt_in_capturing() { calls.optins += 1 },
     opt_out_capturing() { calls.optouts += 1 },
     stopSessionRecording() { calls.stopped += 1 },
     capture(name, properties) { calls.events.push({ name, properties }) },
+    register(properties) { calls.registered.push(properties) },
+    identify(id, properties) { sdkUserId = id; calls.identified.push({ id, properties }) },
+    get_property(key) { return key === '$user_id' ? sdkUserId : undefined },
+    reset() { sdkUserId = undefined; calls.resets += 1 },
   }
   const cache = new Map()
   function load(name, from = path.join(root, 'src/shared/lib/analytics')) {
@@ -72,7 +78,7 @@ function fixture() {
     })
     vm.runInNewContext(outputText, {
       module, exports: module.exports, require: (request) => load(request, path.dirname(filename)),
-      window, document, Event, Date, console, __testEnv: syntheticEnv,
+      window, document, Event, Date, console, __testEnv: testEnv,
       fetch() { throw Error('External requests are prohibited in consent unit tests') },
     }, { filename })
     return module.exports
@@ -93,10 +99,115 @@ function fixture() {
     Object.assign(event, { key, newValue: value })
     window.dispatchEvent(event)
   }
-  return { storage, window, scripts, cookies, calls, consent, posthog, google, meta, sync, storageEvent, options: () => options }
+  return { storage, window, scripts, cookies, calls, sdk, consent, posthog, google, meta, sync, storageEvent, options: () => options }
 }
 
 const flushImports = () => new Promise((resolve) => setImmediate(resolve))
+
+const personA = { id: '00000000-0000-4000-8000-000000000001', roles: ['customer'], postcode: 'SW1A 1AA', email: 'synthetic@example.test', firstName: 'Synthetic' }
+const personB = { ...personA, id: '00000000-0000-4000-8000-000000000002', roles: ['partner'] }
+const anonymousId = '00000000-0000-4000-8000-000000000003'
+const sdkPayload = (event, properties = {}) => ({event, properties:{token:'synthetic-project',distinct_id:anonymousId,$device_id:anonymousId,$host:'localhost',...properties}})
+
+test('investor actions never import or replay while unknown/rejected; accepted current identity can hydrate', async () => {
+  const f=fixture('staging')
+  f.posthog.setInvestorIdentity(personA)
+  f.posthog.captureInvestorEvent('user_logged_in',{method:'email'})
+  f.consent.setTrackingConsentStatus('rejected')
+  f.posthog.captureInvestorEvent('email_verified',{})
+  await flushImports()
+  assert.equal(f.calls.imports,0)
+  f.consent.setTrackingConsentStatus('accepted');f.sync();await flushImports()
+  assert.equal(f.calls.inits,1)
+  assert.equal(f.calls.events.length,0)
+  assert.equal(f.calls.identified.length,1)
+  assert.equal(f.calls.identified[0].id,personA.id)
+  assert.doesNotMatch(JSON.stringify(f.calls.identified),/example\.test|firstName|SW1A 1AA/)
+})
+
+test('missing or invalid environment disables investor capture and identity', async () => {
+  for(const environment of [undefined,'preview','Production','']) {
+    const f=fixture(environment);f.consent.setTrackingConsentStatus('accepted')
+    f.posthog.setInvestorIdentity(personA);f.posthog.captureInvestorEvent('user_logged_in',{method:'email'})
+    await flushImports();assert.equal(f.calls.imports,0);assert.equal(f.calls.identified.length,0)
+  }
+})
+
+test('auth manual events use the sole lazy SDK and cannot forward raw URL/person fields', async () => {
+  const f=fixture('staging');f.window.location.pathname='/login'
+  f.consent.setTrackingConsentStatus('accepted');f.sync();await flushImports();assert.equal(f.calls.imports,0)
+  f.posthog.captureInvestorEvent('user_logged_in',{method:'email',email:'synthetic@example.test',environment:'forged'})
+  await flushImports();f.posthog.captureInvestorEvent('email_verified',{})
+  assert.equal(f.calls.inits,1)
+  assert.equal(f.calls.events.length,2)
+  assert.equal(JSON.stringify(f.calls.events[0].properties),JSON.stringify({method:'email',environment:'staging'}))
+  assert.equal(f.options().before_send(sdkPayload('$pageview',{page_path:'/login'})),null)
+  const result=f.options().before_send({...sdkPayload('user_logged_in',{method:'email',email:'synthetic@example.test',$current_url:'https://example.test/auth?token=private',$pathname:'/login',environment:'forged'}),$set_once:{email:'private'}})
+  assert.ok(result);assert.equal(result.properties.environment,'staging')
+  assert.doesNotMatch(JSON.stringify(result),/private|example\.test|\$pathname|forged|\$set_once/)
+})
+
+test('withdraw/reaccept during SDK loading cannot revive a pending auth action', async () => {
+  const f=fixture('staging');f.window.location.pathname='/login'
+  f.consent.setTrackingConsentStatus('accepted');f.posthog.captureInvestorEvent('user_logged_in',{method:'email'})
+  f.consent.setTrackingConsentStatus('rejected');f.sync()
+  f.consent.setTrackingConsentStatus('accepted');f.sync();await flushImports()
+  assert.equal(f.calls.events.length,0);assert.equal(f.calls.inits,0)
+  f.posthog.captureInvestorEvent('user_logged_in',{method:'google'});await flushImports()
+  assert.equal(f.calls.events.length,1);assert.equal(f.calls.events[0].properties.method,'google')
+})
+
+test('account change during lazy loading discards actions/identity from the previous account', async () => {
+  const f=fixture('production');f.consent.setTrackingConsentStatus('accepted')
+  f.posthog.setInvestorIdentity(personA);f.posthog.captureInvestorEvent('user_logged_in',{method:'email'})
+  f.posthog.setInvestorIdentity(personB);await flushImports()
+  assert.equal(f.calls.events.length,0)
+  assert.equal(f.calls.identified.length,1);assert.equal(f.calls.identified[0].id,personB.id)
+  f.posthog.captureInvestorEvent('user_logged_in',{method:'google'})
+  assert.equal(f.calls.events[0].properties.environment,'production')
+})
+
+test('logout resets once; denied reset is deferred until acceptance without identifying stale user', async () => {
+  const f=fixture('staging');f.consent.setTrackingConsentStatus('accepted')
+  f.posthog.setInvestorIdentity(personA);await flushImports()
+  f.posthog.setInvestorIdentity({...personA});assert.equal(f.calls.identified.length,1)
+  f.consent.setTrackingConsentStatus('rejected');f.sync();f.posthog.setInvestorIdentity(null)
+  assert.equal(f.calls.resets,0)
+  f.consent.setTrackingConsentStatus('accepted');f.sync()
+  assert.equal(f.calls.resets,1);assert.equal(f.calls.identified.length,1)
+  f.posthog.setInvestorIdentity(personB)
+  assert.equal(f.calls.identified.at(-1).id,personB.id)
+})
+
+test('identity delivery strips all arbitrary person props and only permits the current id', async () => {
+  const f=fixture('staging');f.window.location.pathname='/login';f.consent.setTrackingConsentStatus('accepted')
+  f.posthog.setInvestorIdentity(personA);await flushImports()
+  const payload={...sdkPayload('$identify',{distinct_id:personA.id,$anon_distinct_id:anonymousId,email:'private'}),$set:{email:'private'},$set_once:{name:'private'}}
+  const result=f.options().before_send(payload)
+  assert.ok(result);assert.equal(result.$set.postcode_district,'SW1A')
+  assert.doesNotMatch(JSON.stringify(result),/private|SW1A 1AA|\$set_once/)
+  assert.equal(f.options().before_send({...payload,properties:{...payload.properties,distinct_id:personB.id}}),null)
+  const update=f.options().before_send(sdkPayload('$set',{distinct_id:personA.id,$set:{email:'private'},$set_once:{email:'private'}}))
+  assert.ok(update.properties.$set);assert.doesNotMatch(JSON.stringify(update),/private|\$set_once/)
+})
+
+test('a cached different SDK identity is reset before identifying the authenticated user', async () => {
+  const f=fixture('staging',personA.id);f.consent.setTrackingConsentStatus('accepted')
+  f.posthog.setInvestorIdentity(personB);await flushImports()
+  assert.equal(f.calls.resets,1)
+  assert.equal(f.calls.identified.length,1)
+  assert.equal(f.calls.identified[0].id,personB.id)
+})
+
+test('mixed prior-public/manual batch remains deliverable on auth; new auth pageview is blocked', async () => {
+  const f=fixture('staging');f.consent.setTrackingConsentStatus('accepted');f.posthog.trackPostHogPageview('/browse');await flushImports()
+  const publicView=f.options().before_send(sdkPayload('$pageview',{page_path:'/browse'}))
+  f.window.location.pathname='/login'
+  const manual=f.options().before_send(sdkPayload('user_logged_in',{method:'email'}))
+  f.sdk._send_request({data:[publicView,manual]});assert.equal(f.calls.sent.length,1)
+  assert.equal(f.options().before_send(sdkPayload('$pageview',{page_path:'/login'})),null)
+  f.consent.setTrackingConsentStatus('rejected');f.sync();f.sdk._send_request({data:[manual]});assert.equal(f.calls.sent.length,1)
+})
 
 test('unknown and rejected choices never import/init optional SDKs or inject scripts', async () => {
   const f = fixture()
