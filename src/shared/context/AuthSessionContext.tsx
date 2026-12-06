@@ -155,8 +155,8 @@ export function AuthSessionProvider({ children }: { readonly children: ReactNode
     commitSignIn(() => loginUser(payload), options.rememberSession ? 'local' : 'session', 'email'), [commitSignIn])
   const loginWithGoogle = useCallback((token: string) => commitSignIn(() => loginWithGoogleApi(token), 'local', 'google'), [commitSignIn])
   const verifyEmail = useCallback(async (token: string) => {
-    await verifyEmailToken(token)
-    captureInvestorEvent('email_verified', {})
+    const { activated } = await verifyEmailToken(token)
+    if (activated === true) captureInvestorEvent('email_verified', {})
   }, [])
   const register = useCallback(async (payload: RegisterPayload) => {
     const result = await registerUser(payload)

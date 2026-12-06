@@ -20,12 +20,13 @@ test('auth provider emits only confirmed actions, hydrates identity without repl
       export const loginUser=run,refreshAuthTokens=run,upgradeToPartner=run;
       export const loginWithGoogle=async()=>({...await run(),isNewUser:window.isNewUser});
       export const registerUser=async()=>{await run();return {user:window.person,verificationDelivery:{status:'accepted'}}};
-      export const verifyEmailToken=run,revokeSession=async()=>{},requestPasswordReset=async()=>{},resetPassword=async()=>{};
+      export const verifyEmailToken=async()=>{await run();return {activated:window.activated.shift()===true}};
+      export const revokeSession=async()=>{},requestPasswordReset=async()=>{},resetPassword=async()=>{};
     `)
     await writeFile(join(directory,'entry.tsx'),`
       import React from 'react';import{createRoot}from'react-dom/client';
       import{AuthSessionProvider}from'@/shared/context/AuthSessionContext';import{useAuthSession}from'@/shared/context/useAuthSession';
-      window.events=[];window.identities=[];window.person={id:'00000000-0000-4000-8000-000000000001',email:'synthetic@example.test',firstName:'Synthetic',lastName:'Person',roles:['customer']};
+      window.events=[];window.identities=[];window.activated=[];window.person={id:'00000000-0000-4000-8000-000000000001',email:'synthetic@example.test',firstName:'Synthetic',lastName:'Person',roles:['customer']};
       function Probe(){window.auth=useAuthSession();return null};
       createRoot(document.getElementById('root')).render(React.createElement(React.StrictMode,null,React.createElement(AuthSessionProvider,null,React.createElement(Probe))));
     `)
@@ -45,7 +46,10 @@ test('auth provider emits only confirmed actions, hydrates identity without repl
       await attempt(()=>window.auth.login({email:'synthetic@example.test',password:'unused'},{rememberSession:false}));
       await attempt(()=>window.auth.register({}));await attempt(()=>window.auth.verifyEmail('private-token'));
       const failed=window.events.length;window.fail=false;
-      await window.auth.register({});await window.auth.verifyEmail('private-token');
+      // Old backend (no flag), then the activating request, then a re-click/refresh/retry.
+      window.activated=[undefined,true,false,false];
+      await window.auth.register({});
+      for(let i=0;i<4;i++)await window.auth.verifyEmail('private-token');
       await window.auth.login({email:'synthetic@example.test',password:'unused'},{rememberSession:false});
       return {failed,events:window.events};
     })

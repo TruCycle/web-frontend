@@ -161,10 +161,11 @@ export async function resendVerificationEmail(email: string): Promise<void> {
   })
 }
 
+/** activated is true only when the backend says this request activated the account. */
 export async function verifyEmailToken(
   token: string,
-): Promise<void> {
-  const response = await apiRequest<ApiEnvelope<{ verified: boolean }>, { token: string }>(
+): Promise<{ activated: boolean }> {
+  const response = await apiRequest<ApiEnvelope<{ verified: boolean; activated?: unknown }>, { token: string }>(
     '/auth/verify',
     {
       method: 'POST',
@@ -175,6 +176,8 @@ export async function verifyEmailToken(
   )
 
   if (response.data?.verified !== true) throw new Error('Email verification could not be confirmed')
+  // Re-opened links, refreshes and retries return false; older backends omit it.
+  return { activated: response.data.activated === true }
 }
 
 export async function resetPassword(payload: ResetPasswordPayload): Promise<void> {

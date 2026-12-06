@@ -153,3 +153,40 @@ test('completion measurements use confirmed category/weight, preserve zero and k
     for(const event of rescues){assert.equal(event.properties.category,'furniture');assert.equal(event.properties.weight_kg,typeof weight==='number'&&weight>=0?weight:null)}
   }
 })
+
+
+// Real API client over a stubbed fetch, so the HTTP status/body shape is what the
+// backend actually sends (a 204 carries no body; 200 carries the response envelope).
+function transportFixture() {
+  const events=[],replies=[]
+  const load=createLoader({
+    '@/shared/lib/config/env':{env:{apiBaseUrl:'http://api.invalid',enableSmartSpot:false}},
+    '@/shared/lib/auth/session':{captureStoredSession:()=>null,getStoredAccessTokenExpiresAt:()=>null,isSameSessionIdentity:()=>true,SessionChangedError:class extends Error{}},
+    '@/shared/lib/analytics/posthogAnalytics':{beginInvestorAction:()=> (name,input)=>{
+      const safe=load('src/shared/lib/analytics/investorEvents.ts').sanitizeInvestorEvent(name,input)
+      if(safe)events.push(copy(safe))
+    }},
+  }, {fetch:async()=>replies.shift(),AbortController,setTimeout,clearTimeout,Date})
+  const reply=(status,body)=>replies.push(new Response(body===undefined?null:JSON.stringify(body),{status,headers:body===undefined?{}:{'Content-Type':'application/json'}}))
+  return {load,events,reply}
+}
+
+test('claim cancellation counts only a 200 body that says this request cancelled the claim',async()=>{
+  const f=transportFixture(),found=f.load('src/features/found-items/api/foundItemsApi.ts')
+  f.reply(204);assert.equal(await found.cancelFoundItemClaim(id),undefined)
+  assert.deepEqual(f.events,[],'204 has no body, so no transition can be confirmed')
+  f.reply(200,{status:'success',message:'OK',data:{transitioned:true}});await found.cancelFoundItemClaim(id)
+  assert.deepEqual(f.events,[{name:'found_item_claim_cancelled',properties:{item_id:id,has_message:null}}])
+  f.reply(200,{status:'success',message:'OK',data:{transitioned:false}});await found.cancelFoundItemClaim(id)
+  assert.equal(f.events.length,1,'a repeat cancel is not a second cancellation')
+})
+
+test('email verification reports activation only for a literal backend true',async()=>{
+  const f=transportFixture(),auth=f.load('src/features/auth/api/authApi.ts')
+  for(const activated of [true,false,undefined,null,'true',1]) {
+    f.reply(200,{status:'success',message:'Email verified. Sign in to continue.',data:{verified:true,...(activated===undefined?{}:{activated})}})
+    assert.deepEqual({...await auth.verifyEmailToken('synthetic-token')},{activated:activated===true},String(activated))
+  }
+  f.reply(200,{status:'success',message:'OK',data:{activated:true}})
+  await assert.rejects(auth.verifyEmailToken('synthetic-token'),/could not be confirmed/)
+})

@@ -5,9 +5,9 @@ PostHog gateway handles capture/identity; no second SDK/project is introduced.
 
 | Area | Confirmed seams |
 | --- | --- |
-| Auth | Email registration/verification, email/Google login, successful local sign-out and partner upgrade. Google signup requires literal backend is_new_user=true. |
+| Auth | Email registration/verification, email/Google login, successful local sign-out and partner upgrade. Google signup requires literal backend is_new_user=true; email_verified requires literal backend activated=true (repeat links, refreshes and retries do not count). |
 | Spot | Enabled Spot-only Vision analysis success/error and duration; found posting and claim creation. Only coarse AI category/kept metadata enters analytics. |
-| Found lifecycle | Status-change/cancellation require literal backend transitioned=true; picked_up then emits found-item rescue. |
+| Found lifecycle | Status-change/cancellation require literal backend transitioned=true (cancellation needs the backend 200 body; a 204 never counts); picked_up then emits found-item rescue. |
 | Listings | Successful request/approval; manual collection emits rescue only for status=complete and scan_result=completed. |
 | Partner | Valid shop creation; dropoff requires accepted plus transitioned=true; pickup and rescue require complete plus completed. |
 
