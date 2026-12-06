@@ -320,7 +320,7 @@ export function ListingOffcanvas({ isOpen, item, onClose, onClaimApproved }: Lis
         onClick={onClose}
         aria-hidden
       />
-      <aside className="fixed right-10 top-[72px] z-[181] h-[90vh] w-full max-w-[600px] rounded-lg bg-white p-6 shadow-[0px_4px_20px_0px_#E2E8F080]">
+      <aside className="fixed right-0 sm:right-10 top-[72px] z-[181] h-[90vh] w-full max-w-[600px] rounded-lg bg-white p-6 shadow-[0px_4px_20px_0px_#E2E8F080]">
         <div className="flex h-full flex-col gap-5">
           <header className="flex items-start justify-between">
             <div>
