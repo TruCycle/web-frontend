@@ -142,3 +142,14 @@ test('explicit first-transition metadata unlocks status/rescue, cancellation and
   f.respond({scan_result:'rejected',transitioned:true});await partner.confirmPartnerDropoff(id,id)
   assert.equal(f.events.length,4)
 })
+
+
+test('completion measurements use confirmed category/weight, preserve zero and keep invalid weights unknown',async()=>{
+  const f=fixture(),items=f.load('src/features/items/api/itemsApi.ts'),partner=f.load('src/features/partner/api/partnerApi.ts')
+  for(const weight of [0,2.5,null,-1,'2.5']) {
+    f.respond({status:'complete',scan_result:'completed',category:'Furniture',weight_kg:weight})
+    await items.collectItem(id);await partner.completePartnerPickup(id,id)
+    const rescues=f.events.filter(e=>e.name==='item_rescued').slice(-2)
+    for(const event of rescues){assert.equal(event.properties.category,'furniture');assert.equal(event.properties.weight_kg,typeof weight==='number'&&weight>=0?weight:null)}
+  }
+})

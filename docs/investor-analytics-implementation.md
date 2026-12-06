@@ -15,8 +15,8 @@ The additive backend response contracts are prepared on
 `silo-h/analytics-response-contracts`; coordinated independent review and release
 are required. Missing/false/malformed transition flags and already_completed do
 not count a new action. Old servers remain usable but cannot supply these missing
-analytics events. Existing frontend API return types remain intact. Unknown
-listing rescue weight/category remain null, not invented zero/estimates.
+analytics events. Existing frontend API return types remain intact. Confirmed collection category/weight are used when returned; unknown or invalid
+measurements remain null, never invented zero/estimates. Real zero is preserved.
 
 ## Consent, identity and privacy
 

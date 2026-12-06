@@ -222,6 +222,8 @@ function mapPartnerQrActionResult(value: unknown): PartnerQrActionResult {
 
   return {
     transitioned: payload?.transitioned === true,
+    category: readString(payload?.category),
+    weightKg: typeof payload?.weight_kg === 'number' && Number.isFinite(payload.weight_kg) && payload.weight_kg >= 0 ? payload.weight_kg : null,
     scanType: readString(payload?.scan_type) ?? readString(payload?.scanType),
     scanResult: readString(payload?.scan_result) ?? readString(payload?.scanResult),
     itemStatus: readString(payload?.item_status) ?? readString(payload?.itemStatus),
@@ -450,7 +452,7 @@ export async function completePartnerPickup(
   const result = mapPartnerQrActionResult(unwrapApiData<unknown>(response))
   if (result.scanResult === 'completed' && result.claimStatus === 'complete') {
     capture('partner_pickup_completed', { item_id: itemId })
-    capture('item_rescued', { item_id: itemId, source: 'listing', category: null, weight_kg: null, via_shop: true })
+    capture('item_rescued', { item_id: itemId, source: 'listing', category: result.category, weight_kg: result.weightKg !== null && result.weightKg >= 0 ? result.weightKg : null, via_shop: true })
   }
   return result
 }

@@ -345,6 +345,6 @@ export async function collectItem(itemId: string, shopId?: string): Promise<void
     throw new Error('Collection could not be confirmed')
   }
   if ('scan_result' in data && data.scan_result === 'completed') {
-    capture('item_rescued', { item_id: itemId, source: 'listing', category: null, weight_kg: null, via_shop: Boolean(shopId) })
+    capture('item_rescued', { item_id: itemId, source: 'listing', category: 'category' in data && typeof data.category === 'string' ? data.category : null, weight_kg: 'weight_kg' in data && typeof data.weight_kg === 'number' && Number.isFinite(data.weight_kg) && data.weight_kg >= 0 ? data.weight_kg : null, via_shop: Boolean(shopId) })
   }
 }
