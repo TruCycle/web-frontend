@@ -163,7 +163,7 @@ export default function LoginPage() {
             onChange={onKeepLoggedInChange}
           />
           <Link
-            className={classNames('bg-transparent p-0 hover:underline', authInlineMetaClassName)}
+            className={classNames('inline-flex min-h-11 items-center bg-transparent p-0 hover:underline', authInlineMetaClassName)}
             to="/reset-password"
           >
             Forgot password?

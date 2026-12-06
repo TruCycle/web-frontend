@@ -6,7 +6,7 @@ import { createLoader } from './ts-module-loader.mjs'
 
 function render(showcase) {
   const load = createLoader({
-    'react-router-dom': { useLocation: () => ({ pathname: '/login' }) },
+    'react-router-dom': { useLocation: () => ({ pathname: '/login' }), Link: ({ to, children, ...props }) => React.createElement('a', { ...props, href: to }, children) },
     '@/shared/hooks/usePageMeta': { usePageMeta() {} },
     '@/assets/logo.svg': { __esModule: true, default: 'logo.svg' },
     '@/assets/icons/check.svg': { __esModule: true, default: 'check.svg' },
