@@ -4,6 +4,9 @@ import { Link } from 'react-router-dom'
 
 // Space kept between a focused control and the top of the banner.
 const FOCUS_GAP_PX = 12
+// Focus this soon after a mouse press or tap came from the pointer, so the page
+// must not move: scrolling then would pull the control away before the click.
+const POINTER_FOCUS_WINDOW_MS = 1000
 
 // While the banner is open, keep focused controls visible above it (TC-041,
 // WCAG 2.4.11). The banner's height is reserved at the end of the page so every
@@ -17,7 +20,7 @@ function useKeepFocusAboveBanner() {
     const banner = bannerRef.current
     if (!banner) return undefined
     const root = document.documentElement
-    const previousPadding = root.style.scrollPaddingBottom
+    let lastPointerDown = Number.NEGATIVE_INFINITY
 
     const measure = () => {
       // Distance from the banner's top edge to the bottom of the viewport.
@@ -26,7 +29,12 @@ function useKeepFocusAboveBanner() {
       root.style.scrollPaddingBottom = `${space + FOCUS_GAP_PX}px`
     }
 
+    const notePointerDown = () => {
+      lastPointerDown = performance.now()
+    }
+
     const revealFocused = (event: FocusEvent) => {
+      if (performance.now() - lastPointerDown < POINTER_FOCUS_WINDOW_MS) return
       const target = event.target
       if (!(target instanceof Element) || banner.contains(target)) return
       const overlap = target.getBoundingClientRect().bottom - (banner.getBoundingClientRect().top - FOCUS_GAP_PX)
@@ -37,12 +45,14 @@ function useKeepFocusAboveBanner() {
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     observer?.observe(banner)
     window.addEventListener('resize', measure)
+    document.addEventListener('pointerdown', notePointerDown, true)
     document.addEventListener('focusin', revealFocused)
     return () => {
       observer?.disconnect()
       window.removeEventListener('resize', measure)
+      document.removeEventListener('pointerdown', notePointerDown, true)
       document.removeEventListener('focusin', revealFocused)
-      root.style.scrollPaddingBottom = previousPadding
+      root.style.removeProperty('scroll-padding-bottom')
     }
   }, [])
 

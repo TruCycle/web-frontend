@@ -38,8 +38,8 @@ after(async () => {
   await server?.close()
 })
 
-async function openHome(viewport) {
-  const context = await browser.newContext({ viewport, deviceScaleFactor: 1 })
+async function openHome(viewport, options = {}) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, ...options })
   // Only the local dev server is reachable; the app's API calls get a 503.
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url())
@@ -134,3 +134,53 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 1280, height: 800 
     }
   })
 }
+
+// A mouse press or a tap on a control that is partly visible above the banner
+// must still activate it: focus comes from the pointer, so the page must not
+// jump away from under it before the click lands.
+async function pointerPressOnStraddlingControl(page, press) {
+  const point = await page.evaluate(() => {
+    const banner = document.querySelector('section[aria-label="Cookie preferences"]')
+    if (!banner) return null
+    const bannerTop = banner.getBoundingClientRect().top
+    // The first link or button far enough down the page to be scrolled so that
+    // only its top 10px show above the banner.
+    const control = [...document.querySelectorAll('main a[href], main button')].find((element) => {
+      const box = element.getBoundingClientRect()
+      return box.height >= 20 && box.width > 0 && window.scrollY + box.top >= bannerTop
+    })
+    if (!control) return null
+    const box = control.getBoundingClientRect()
+    window.scrollTo({ top: window.scrollY + box.top - (bannerTop - 10), behavior: 'instant' })
+    const moved = control.getBoundingClientRect()
+    window.__clicks = 0
+    control.addEventListener('click', (event) => { window.__clicks += 1; event.preventDefault() })
+    return { x: moved.left + Math.min(moved.width / 2, 20), y: moved.top + 4, visibleStrip: bannerTop - moved.top }
+  })
+  assert.ok(point, 'a control and the banner were found')
+  assert.ok(point.visibleStrip > 0 && point.visibleStrip < 20, `control straddles the banner top (${point.visibleStrip}px visible)`)
+  await settle(page)
+  await press(point)
+  await settle(page)
+  return page.evaluate(() => window.__clicks)
+}
+
+test('1280x800: a mouse click on a control partly above the banner still activates it', async () => {
+  const { context, page } = await openHome({ width: 1280, height: 800 })
+  try {
+    const clicks = await pointerPressOnStraddlingControl(page, ({ x, y }) => page.mouse.click(x, y))
+    assert.equal(clicks, 1, 'the click must reach the control')
+  } finally {
+    await context.close()
+  }
+})
+
+test('390x664: a tap on a control partly above the banner still activates it', async () => {
+  const { context, page } = await openHome({ width: 390, height: 664 }, { hasTouch: true, isMobile: true })
+  try {
+    const clicks = await pointerPressOnStraddlingControl(page, ({ x, y }) => page.touchscreen.tap(x, y))
+    assert.equal(clicks, 1, 'the tap must reach the control')
+  } finally {
+    await context.close()
+  }
+})
