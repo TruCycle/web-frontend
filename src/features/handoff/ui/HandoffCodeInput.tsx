@@ -1,0 +1,40 @@
+import { useId } from 'react'
+import { HANDOFF_CODE_LENGTH, normalizeHandoffCodeInput } from '../lib/handoffCode'
+
+interface HandoffCodeInputProps {
+  readonly value: string
+  readonly onChange: (value: string) => void
+  readonly disabled?: boolean
+}
+
+/** One field for the 6-character code. Typing or pasting is uppercased and filtered. */
+export function HandoffCodeInput({ value, onChange, disabled = false }: HandoffCodeInputProps) {
+  const inputId = useId()
+  const hintId = useId()
+  return (
+    <div className="space-y-2">
+      <label htmlFor={inputId} className="text-sm font-semibold text-slate-700">
+        6-character code
+      </label>
+      <input
+        id={inputId}
+        type="text"
+        className="h-14 w-full rounded-xl border border-slate-200 bg-white px-3 text-center font-mono text-2xl font-bold uppercase tracking-[0.3em] text-slate-900 outline-none focus:border-tc-app-primary focus:ring-4 focus:ring-tc-app-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100"
+        value={value}
+        disabled={disabled}
+        inputMode="text"
+        autoCapitalize="characters"
+        autoComplete="one-time-code"
+        autoCorrect="off"
+        spellCheck={false}
+        maxLength={HANDOFF_CODE_LENGTH * 4}
+        aria-describedby={hintId}
+        placeholder="ABC234"
+        onChange={(event) => onChange(normalizeHandoffCodeInput(event.currentTarget.value))}
+      />
+      <p id={hintId} className="text-xs leading-5 text-slate-500">
+        Use the code on the donor&apos;s screen. Codes never use 0, O, 1 or I.
+      </p>
+    </div>
+  )
+}

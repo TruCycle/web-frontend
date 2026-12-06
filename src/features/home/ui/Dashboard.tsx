@@ -32,6 +32,10 @@ import { LevelBadge } from '@/features/gamification/ui/components/LevelBadge'
 import { ProgressBar } from '@/features/gamification/ui/components/ProgressBar'
 import { StreakIndicator } from '@/features/gamification/ui/components/StreakIndicator'
 import { RescueTicker } from '@/features/gamification/ui/components/RescueTicker'
+import { useHandoffV2 } from '@/features/handoff/hooks/useHandoffV2'
+import { handoffV2Built } from '@/features/handoff/lib/handoffAvailability'
+import { canShowHandoffCode } from '@/features/handoff/lib/handoffEligibility'
+import { HandoffCodeDialog } from '@/features/handoff/ui/HandoffCodeDialog'
 import { buildDashboardStatTiles, type DashboardStatKey } from '@/features/home/lib/dashboardStats'
 
 const statIcons: Record<DashboardStatKey, string> = {
@@ -67,6 +71,8 @@ export default function Dashboard() {
   const [selectedBrowseItem, setSelectedBrowseItem] = useState<BrowseItem | null>(null)
   const [selectedDonorListing, setSelectedDonorListing] = useState<DonorListingItem | null>(null)
   const [selectedDonorQrListing, setSelectedDonorQrListing] = useState<DonorListingItem | null>(null)
+  const handoffV2 = useHandoffV2()
+  const [handoffListing, setHandoffListing] = useState<DonorListingItem | null>(null)
   const {
     filters,
     items,
@@ -306,6 +312,8 @@ export default function Dashboard() {
                     onOpenDetails={setSelectedDonorListing}
                     onOpenQr={setSelectedDonorQrListing}
                     showQrAction={shouldShowDonorListingQrAction(item)}
+                    showHandoffAction={handoffV2 && canShowHandoffCode(item)}
+                    onShowHandoffCode={setHandoffListing}
                     onRemove={(listingId) => removeListing(listingId)
                       .then(() => success('Listing removed', 'The item listing has been removed successfully.'))
                       .catch(() => error('Remove failed', 'Unable to remove listing right now.'))}
@@ -327,6 +335,14 @@ export default function Dashboard() {
               itemTitle={selectedDonorQrListing?.title ?? 'Item'}
               qrCodeUrl={selectedDonorQrListing?.qrCode ?? null}
             />
+            {handoffV2Built ? (
+              <HandoffCodeDialog
+                isOpen={Boolean(handoffListing)}
+                onClose={() => setHandoffListing(null)}
+                itemId={handoffListing?.id ?? null}
+                itemTitle={handoffListing?.title ?? 'Item'}
+              />
+            ) : null}
           </section>
         </>
       ) : null}

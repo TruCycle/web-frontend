@@ -8,6 +8,7 @@ import { registerSessionRecovery } from '@/shared/lib/api/client'
 import { createSessionRecovery, withSessionRetry, type RecoveryResult } from '@/shared/lib/auth/recovery'
 import { refreshStoredUser } from '@/shared/lib/auth/refreshUser'
 import { sessionRefreshAt, sessionWakeDelay } from '@/shared/lib/auth/schedule'
+import { runSignOutCleanup } from '@/shared/lib/auth/signOutCleanup'
 import { captureStoredSession, clearSession, getSessionGeneration, getStoredAccessTokenExpiresAt,
   getStoredSession, invalidateSessionOperations, isCurrentSession, isSameSessionIdentity, isSessionStorageKey,
   SessionChangedError, storeSession, storeUser, type PersistMode, type SessionCapture } from '@/shared/lib/auth/session'
@@ -189,6 +190,7 @@ export function AuthSessionProvider({ children }: { readonly children: ReactNode
       if (session) credential = session.tokens.refreshToken ? { refreshToken: session.tokens.refreshToken } : { accessToken: session.tokens.accessToken }
     } catch { credentialReadFailed = true }
     if (credential) pendingSignOut.current = { credential, done: false }
+    runSignOutCleanup()
     retire()
     retryLogout.current = true
     try {
