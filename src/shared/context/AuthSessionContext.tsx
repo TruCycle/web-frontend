@@ -16,7 +16,7 @@ import { captureInvestorEvent, setInvestorIdentity } from '@/shared/lib/analytic
 
 type Status = 'checking' | 'authenticated' | 'anonymous' | 'unavailable'
 interface State { user: AuthUser | null; status: Status }
-type AuthResponse = { user: AuthUser; tokens: AuthTokens }
+type AuthResponse = { user: AuthUser; tokens: AuthTokens; isNewUser?: boolean }
 
 export function AuthSessionProvider({ children }: { readonly children: ReactNode }) {
   const [state, setState] = useState<State>({ user: null, status: 'checking' })
@@ -141,6 +141,7 @@ export function AuthSessionProvider({ children }: { readonly children: ReactNode
       storeSession({ ...next, persistMode, keepRefreshToken: Boolean(next.tokens.refreshToken) })
       setState({ user: next.user, status: 'authenticated' })
       setInvestorIdentity(next.user)
+      if (method === 'google' && next.isNewUser === true) captureInvestorEvent('user_signed_up', { method: 'google' })
       captureInvestorEvent('user_logged_in', { method })
     } catch (error) {
       if (mounted.current && generation === getSessionGeneration()) {

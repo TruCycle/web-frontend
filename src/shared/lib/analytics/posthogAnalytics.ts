@@ -71,6 +71,17 @@ export function captureInvestorEvent<E extends InvestorEventName>(name: E, prope
   runInvestorAction(sdk => sdk.capture(event.name, { ...event.properties, environment: getEnvironment() }))
 }
 
+/** Bind a network action to the consent/account that started it, not a later session. */
+export function beginInvestorAction() {
+  const accepted = getTrackingConsentStatus() === 'accepted'
+  const consentAtStart = consentGeneration
+  const identityAtStart = identityGeneration
+  return <E extends InvestorEventName>(name: E, properties: AnalyticsEvents[E]): void => {
+    if (!accepted || consentAtStart !== consentGeneration || identityAtStart !== identityGeneration) return
+    captureInvestorEvent(name, properties)
+  }
+}
+
 /** Current auth state may be hydrated after acceptance; past denied actions are never replayed. */
 export function setInvestorIdentity(user: unknown): void {
   const next = sanitizeInvestorIdentity(user)

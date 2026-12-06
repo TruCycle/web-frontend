@@ -1,3 +1,4 @@
+import { beginInvestorAction } from '@/shared/lib/analytics/posthogAnalytics'
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
@@ -299,7 +300,9 @@ export async function removeDonorListing(listingId: string): Promise<void> {
 }
 
 export async function approveDonorListingClaim(claimId: string): Promise<void> {
+  const capture = beginInvestorAction()
   await apiRequest<void>(`/claims/${claimId}/approve`, {
     method: 'PATCH',
   })
+  capture('listing_claim_approved', { claim_id: claimId })
 }

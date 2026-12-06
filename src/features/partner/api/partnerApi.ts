@@ -1,3 +1,4 @@
+import { beginInvestorAction } from '@/shared/lib/analytics/posthogAnalytics'
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
@@ -291,6 +292,7 @@ export async function fetchMyPartnerShops(): Promise<PartnerShop[]> {
 export async function createPartnerShop(
   payload: CreatePartnerShopPayload,
 ): Promise<PartnerShop> {
+  const capture = beginInvestorAction()
   const response = await apiRequest<unknown, Record<string, unknown>>('/shops', {
     method: 'POST',
     body: mapShopPayload(payload),
@@ -302,6 +304,7 @@ export async function createPartnerShop(
     throw new Error('Unexpected create shop response payload')
   }
 
+  capture('partner_shop_created', { postcode_district: shop.postcode })
   return shop
 }
 
@@ -431,6 +434,7 @@ export async function completePartnerPickup(
   itemId: string,
   shopId: string,
 ): Promise<PartnerQrActionResult> {
+  const capture = beginInvestorAction()
   const response = await apiRequest<unknown, { shop_id: string }>(
     `/qr/item/${encodeURIComponent(itemId)}/claim-out`,
     {
@@ -439,5 +443,10 @@ export async function completePartnerPickup(
     },
   )
 
-  return mapPartnerQrActionResult(unwrapApiData<unknown>(response))
+  const result = mapPartnerQrActionResult(unwrapApiData<unknown>(response))
+  if (result.scanResult === 'completed' && result.claimStatus === 'complete') {
+    capture('partner_pickup_completed', { item_id: itemId })
+    capture('item_rescued', { item_id: itemId, source: 'listing', category: null, weight_kg: null, via_shop: true })
+  }
+  return result
 }

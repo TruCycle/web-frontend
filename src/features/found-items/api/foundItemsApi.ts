@@ -1,3 +1,4 @@
+import { beginInvestorAction } from '@/shared/lib/analytics/posthogAnalytics'
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
@@ -336,9 +337,11 @@ export async function fetchFoundItemCatalog(
 export async function createFoundItem(
   payload: CreateFoundItemPayload,
   _poster?: ActorSummary,
+  analytics?: { readonly aiSuggestedCategory: FoundItemCategory | null },
 ): Promise<FoundItem> {
   // Attribution is resolved by the server rather than trusting a client-supplied actor.
   void _poster
+  const capture = beginInvestorAction()
   const response = await apiRequest<unknown, Record<string, unknown>>('/found-items', {
     method: 'POST',
     body: {
@@ -362,7 +365,13 @@ export async function createFoundItem(
     },
   })
 
-  return requireFoundItem(asRecord(unwrapApiData<unknown>(response))?.item)
+  const item = requireFoundItem(asRecord(unwrapApiData<unknown>(response))?.item)
+  capture('found_item_posted', {
+    category: item.category, weight_kg: item.weightKg, is_fly_tipped: item.isFlyTipped,
+    postcode_district: item.location.postcode, ai_suggested_category: analytics?.aiSuggestedCategory ?? null,
+    ai_category_kept: analytics?.aiSuggestedCategory ? item.category === analytics.aiSuggestedCategory : null,
+  })
+  return item
 }
 
 export async function updateFoundItemStatus(
@@ -391,6 +400,7 @@ export async function claimFoundItem(
   _actor?: ActorSummary,
   message?: string,
 ): Promise<FoundItemClaim> {
+  const capture = beginInvestorAction()
   const response = await apiRequest<unknown, { message?: string }>(
     `/found-items/${encodeURIComponent(id.trim())}/claim`,
     {
@@ -401,7 +411,9 @@ export async function claimFoundItem(
     },
   )
 
-  return requireFoundItemClaim(asRecord(unwrapApiData<unknown>(response))?.claim)
+  const claim = requireFoundItemClaim(asRecord(unwrapApiData<unknown>(response))?.claim)
+  capture('found_item_claimed', { item_id: claim.foundItemId, has_message: Boolean(message?.trim()) })
+  return claim
 }
 
 export async function cancelFoundItemClaim(

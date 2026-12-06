@@ -17,7 +17,8 @@ test('auth provider emits only confirmed actions, hydrates identity without repl
       export const getCurrentUser=async()=>window.person;
       const result=()=>({user:window.person,tokens:{accessToken:'synthetic.'+btoa(JSON.stringify({sub:window.person.id,exp:Math.floor(Date.now()/1000)+3600}))+'.unsigned'}});
       const run=async()=>{if(window.fail)throw Error('synthetic failure');if(window.defer)await new Promise(resolve=>window.release=resolve);return result()};
-      export const loginUser=run,loginWithGoogle=run,refreshAuthTokens=run,upgradeToPartner=run;
+      export const loginUser=run,refreshAuthTokens=run,upgradeToPartner=run;
+      export const loginWithGoogle=async()=>({...await run(),isNewUser:window.isNewUser});
       export const registerUser=async()=>{await run();return {user:window.person,verificationDelivery:{status:'accepted'}}};
       export const verifyEmailToken=run,revokeSession=async()=>{},requestPasswordReset=async()=>{},resetPassword=async()=>{};
     `)
@@ -72,6 +73,11 @@ test('auth provider emits only confirmed actions, hydrates identity without repl
       return window.events.map(e=>e.name);
     })
     assert.deepEqual(superseded,['user_logged_out'],'late login success cannot be counted after logout')
+    await page.waitForFunction(()=>!window.auth.isAuthenticated)
+    await page.evaluate(()=>{window.defer=false;window.isNewUser=true})
+    await page.evaluate(()=>window.auth.loginWithGoogle('synthetic-id-token'))
+    assert.deepEqual(await page.evaluate(()=>window.events.map(e=>e.name)),['user_logged_out','user_signed_up','user_logged_in'])
+    assert.equal(await page.evaluate(()=>window.events.at(-2).properties.method),'google')
     assert.deepEqual(errors,[])
   } finally {
     if(browser)await browser.close();if(server)await new Promise(resolve=>server.close(resolve));await rm(directory,{recursive:true,force:true})

@@ -372,3 +372,19 @@ test('withdrawal removes PostHog window identifiers while preserving unrelated s
   assert.equal(f.storage.values.get('tc_handoff_pending'), 'preserve')
   assert.equal(f.storage.values.get('ph_other-project_window_id'), 'preserve')
 })
+
+
+test('network action belongs to its starting consent and account, never a later session', async () => {
+  const f=fixture('staging')
+  const denied=f.posthog.beginInvestorAction()
+  f.consent.setTrackingConsentStatus('accepted');f.posthog.setInvestorIdentity(personA);await flushImports()
+  denied('listing_claim_requested',{item_id:anonymousId});assert.equal(f.calls.events.length,0)
+  const previousAccount=f.posthog.beginInvestorAction()
+  f.posthog.setInvestorIdentity(personB)
+  previousAccount('listing_claim_requested',{item_id:anonymousId});assert.equal(f.calls.events.length,0)
+  const withdrawn=f.posthog.beginInvestorAction()
+  f.consent.setTrackingConsentStatus('rejected');f.sync();f.consent.setTrackingConsentStatus('accepted');f.sync()
+  withdrawn('listing_claim_requested',{item_id:anonymousId});assert.equal(f.calls.events.length,0)
+  f.posthog.beginInvestorAction()('listing_claim_requested',{item_id:anonymousId})
+  assert.equal(f.calls.events.length,1)
+})

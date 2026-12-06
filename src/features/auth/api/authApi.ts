@@ -116,8 +116,8 @@ export async function loginUser(
 
 export async function loginWithGoogle(
   idToken: string,
-): Promise<{ user: AuthUser; tokens: AuthTokens }> {
-  const response = await apiRequest<ApiEnvelope<AuthDataWithTokens>, { id_token: string }>(
+): Promise<{ user: AuthUser; tokens: AuthTokens; isNewUser?: boolean }> {
+  const response = await apiRequest<ApiEnvelope<AuthDataWithTokens & { readonly is_new_user?: unknown }>, { id_token: string }>(
     '/auth/google',
     {
       method: 'POST',
@@ -129,6 +129,7 @@ export async function loginWithGoogle(
   return {
     user: normalizeUser(response.data.user),
     tokens: mapTokens(response.data),
+    isNewUser: typeof response.data.is_new_user === 'boolean' ? response.data.is_new_user : undefined,
   }
 }
 

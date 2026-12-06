@@ -37,3 +37,30 @@ Google new-user contract, repeated collection/QR semantics, call-site regression
 coverage, coordinated review, hosted PostHog evidence and exact release gates.
 A01/A02/A05/A06 and all acceptance rows remain open. No production environment,
 provider, database, deployment or release flag has been changed by this checkpoint.
+
+## Application seams added (6 December, pending review)
+
+Confirmed API success now emits found posting/claiming, listing request/approval,
+partner shop creation, manual collection and partner pickup events. Spot Vision
+records safe success/error outcomes and duration only when enabled in Spot context;
+disabled classification and listing context do not count Spot analysis. Post events
+include only category/weight/flytip/outward district plus coarse AI category/kept
+metadata; that metadata does not change the HTTP request. Unknown rescue weight
+and category remain null. Manual collection and partner pickup emit rescue only
+for an explicit first `scan_result=completed` with `status=complete`, never
+`already_completed` or missing/unknown outcomes. Public API return types stay intact.
+Network action callbacks bind to starting consent/account generations, so a late
+response cannot count a denied action or be attributed to the next account.
+
+Google signup now requires a literal backend `is_new_user=true`; missing, false or
+malformed fields do not count a signup. The additive backend response contract is
+prepared separately on `silo-h/google-new-user-contract` and must be reviewed and
+released through the normal gates. It contains no server analytics or database
+migration. Auth session hydration still does not count login/signup.
+
+Three event names remain deliberately unwired: found_item_status_changed,
+found_item_claim_cancelled and partner_dropoff_confirmed. Existing backend APIs can
+return success for repeat requests without proving a new transition. Coordinated
+response metadata and regressions must resolve this before A01 can be accepted.
+Found-item rescue counting shares that status-transition dependency. Do not infer
+fresh physical completion from HTTP success or a terminal item status alone.
