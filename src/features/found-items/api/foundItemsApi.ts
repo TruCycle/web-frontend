@@ -378,6 +378,7 @@ export async function updateFoundItemStatus(
   id: string,
   status: FoundItemStatus,
 ): Promise<FoundItem> {
+  const capture = beginInvestorAction()
   const response = await apiRequest<unknown, { status: FoundItemStatus }>(
     `/found-items/${encodeURIComponent(id.trim())}/status`,
     {
@@ -386,7 +387,13 @@ export async function updateFoundItemStatus(
     },
   )
 
-  return requireFoundItem(asRecord(unwrapApiData<unknown>(response))?.item)
+  const data = asRecord(unwrapApiData<unknown>(response))
+  const item = requireFoundItem(data?.item)
+  if (data?.transitioned === true && item.id === id.trim() && item.status === status) {
+    capture('found_item_status_changed', { item_id: item.id, status: item.status, category: item.category, weight_kg: item.weightKg })
+    if (item.status === 'picked_up') capture('item_rescued', { item_id: item.id, source: 'found_item', category: item.category, weight_kg: item.weightKg, via_shop: false })
+  }
+  return item
 }
 
 export async function deleteFoundItem(id: string): Promise<void> {
@@ -422,9 +429,13 @@ export async function cancelFoundItemClaim(
 ): Promise<void> {
   // The authenticated server session determines which claim can be cancelled.
   void _claimerId
-  await apiRequest<void>(`/found-items/${encodeURIComponent(id.trim())}/claim`, {
+  const capture = beginInvestorAction()
+  const response = await apiRequest<unknown>(`/found-items/${encodeURIComponent(id.trim())}/claim`, {
     method: 'DELETE',
   })
+  if (asRecord(unwrapApiData<unknown>(response))?.transitioned === true) {
+    capture('found_item_claim_cancelled', { item_id: id.trim(), has_message: null })
+  }
 }
 
 export async function reportFoundItem(

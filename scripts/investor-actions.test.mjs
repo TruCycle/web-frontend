@@ -123,3 +123,22 @@ test('Google API preserves only a literal backend new-user boolean; missing/malf
     assert.equal(result.isNewUser,typeof value==='boolean'?value:undefined)
   }
 })
+
+
+test('explicit first-transition metadata unlocks status/rescue, cancellation and accepted dropoff only',async()=>{
+  const f=fixture(),found=f.load('src/features/found-items/api/foundItemsApi.ts'),partner=f.load('src/features/partner/api/partnerApi.ts')
+  for(const transitioned of [false,undefined,'true']) {
+    f.respond({item:{...posted,status:'picked_up'},transitioned});await found.updateFoundItemStatus(id,'picked_up')
+    f.respond({transitioned});await found.cancelFoundItemClaim(id)
+    f.respond({scan_result:'accepted',transitioned});await partner.confirmPartnerDropoff(id,id)
+  }
+  assert.deepEqual(f.events,[])
+  f.respond({item:{...posted,status:'picked_up'},transitioned:true});await found.updateFoundItemStatus(id,'picked_up')
+  f.respond({transitioned:true});assert.equal(await found.cancelFoundItemClaim(id),undefined)
+  f.respond({scan_result:'accepted',transitioned:true});await partner.confirmPartnerDropoff(id,id)
+  assert.deepEqual(f.events.map(e=>e.name),['found_item_status_changed','item_rescued','found_item_claim_cancelled','partner_dropoff_confirmed'])
+  assert.equal(f.events[1].properties.weight_kg,0);assert.equal(f.events[1].properties.source,'found_item')
+  assert.equal(f.events[2].properties.has_message,null)
+  f.respond({scan_result:'rejected',transitioned:true});await partner.confirmPartnerDropoff(id,id)
+  assert.equal(f.events.length,4)
+})

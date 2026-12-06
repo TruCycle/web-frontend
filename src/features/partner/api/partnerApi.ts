@@ -221,6 +221,7 @@ function mapPartnerQrActionResult(value: unknown): PartnerQrActionResult {
   const scanEventsSource = Array.isArray(payload?.scan_events) ? payload.scan_events : []
 
   return {
+    transitioned: payload?.transitioned === true,
     scanType: readString(payload?.scan_type) ?? readString(payload?.scanType),
     scanResult: readString(payload?.scan_result) ?? readString(payload?.scanResult),
     itemStatus: readString(payload?.item_status) ?? readString(payload?.itemStatus),
@@ -416,6 +417,7 @@ export async function confirmPartnerDropoff(
   itemId: string,
   shopId: string,
 ): Promise<PartnerQrActionResult> {
+  const capture = beginInvestorAction()
   const response = await apiRequest<unknown, { shop_id: string; action: 'accept' }>(
     `/qr/item/${encodeURIComponent(itemId)}/dropoff-in`,
     {
@@ -427,7 +429,9 @@ export async function confirmPartnerDropoff(
     },
   )
 
-  return mapPartnerQrActionResult(unwrapApiData<unknown>(response))
+  const result = mapPartnerQrActionResult(unwrapApiData<unknown>(response))
+  if (result.scanResult === 'accepted' && result.transitioned) capture('partner_dropoff_confirmed', { item_id: itemId })
+  return result
 }
 
 export async function completePartnerPickup(
