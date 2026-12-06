@@ -211,7 +211,7 @@ export default function SignupPage({
             </button>
           </div>
 
-          <Link className="text-center text-sm font-medium text-tc-auth-link no-underline hover:underline" to="/login">
+          <Link className={classNames(authFooterLinkClassName, 'text-center text-sm font-medium')} to="/login">
             I&apos;ve verified my email, continue to login
           </Link>
         </div>

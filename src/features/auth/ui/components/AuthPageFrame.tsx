@@ -121,6 +121,6 @@ export const authInlineMetaClassName =
   'text-[0.92rem] text-tc-auth-row'
 export const authFooterCopyClassName = 'mt-[1rem] text-center text-tc-auth-muted'
 export const authFooterLinkClassName =
-  'font-semibold text-tc-auth-link no-underline hover:underline'
+  'inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-tc-auth-link no-underline hover:underline'
 export const authLoadingSpinnerClassName =
   'inline-block h-[1.1rem] w-[1.1rem] animate-spin rounded-full border-2 border-tc-auth-submitText/20 border-t-tc-auth-submitText'
