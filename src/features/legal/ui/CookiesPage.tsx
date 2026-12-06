@@ -10,7 +10,7 @@ const cookieSections = [
   },
   {
     title: 'PostHog Analytics (EU)',
-    body: 'With your consent, PostHog in the European Union (EU) uses cookies and similar browser storage to measure site usage and help us improve TruCycle. It stays off until you allow optional tracking. You can withdraw consent at any time using Reject optional tracking below; this stops future optional tracking and removes the optional analytics storage managed by TruCycle.',
+    body: 'With your consent, PostHog in the European Union (EU) uses cookies and similar browser storage to measure site usage and help us improve TruCycle. It stays off until you allow optional tracking. You can withdraw consent at any time using Reject optional tracking below. This stops optional tracking, discards PostHog events still waiting to be sent, and removes PostHog\'s identifiers from your browser. Your browser keeps only a record of your choice and PostHog\'s opt-out setting, so that choice is respected.',
   },
   {
     title: 'Why We Use Them',
@@ -18,7 +18,7 @@ const cookieSections = [
   },
   {
     title: 'Your Choices',
-    body: 'You can choose whether analytics and marketing cookies are allowed. If you do not accept them, TruCycle will continue to work, but we will not activate optional tracking tools until you give permission.',
+    body: 'You can choose whether analytics and marketing cookies are allowed. If you do not accept them, TruCycle will continue to work, but we will not activate optional tracking tools until you give permission. The same choice also controls Google Analytics 4 and, where enabled, Meta Pixel.',
   },
 ] as const
 

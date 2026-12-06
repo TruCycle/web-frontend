@@ -12,7 +12,7 @@ const privacySections = [
   },
   {
     title: 'Optional Analytics',
-    body: 'With your consent, we use PostHog in the European Union (EU) to measure site usage and improve TruCycle. Optional analytics stays off until you accept it. You can withdraw consent at any time in Cookie preferences on our Cookie Policy page. Withdrawing consent turns off future optional tracking without preventing you from using TruCycle.',
+    body: 'With your consent, we use PostHog in the European Union (EU) to measure site usage and improve TruCycle. Optional analytics stays off until you accept it. You can withdraw consent at any time in Cookie preferences on our Cookie Policy page. Withdrawing consent turns off future optional tracking without preventing you from using TruCycle. The same choice also controls Google Analytics 4 and, where enabled, Meta Pixel.',
   },
   {
     title: 'Sharing Item Photos And Descriptions',
