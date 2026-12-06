@@ -33,16 +33,16 @@ export function LegalPageLayout({
     <main className="min-h-screen overflow-x-hidden bg-[radial-gradient(circle_at_top,_rgba(164,245,166,0.18)_0%,_rgba(248,250,252,0.98)_28%,_#f8fafc_100%)] text-slate-900">
       <nav className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 lg:px-8">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between rounded-full border border-white/70 bg-white/75 px-4 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:px-6">
-          <Link className="inline-flex items-center gap-2.5 no-underline" to="/">
-            <img alt="TruCycle" className="h-10 w-10 rounded-2xl" src={logoSrc} />
+          <Link aria-label="TruCycle home" className="inline-flex min-h-11 min-w-11 items-center gap-2.5 no-underline" to="/">
+            <img alt="" className="h-10 w-10 rounded-2xl" src={logoSrc} />
             <span className="hidden text-lg font-semibold tracking-[-0.03em] text-slate-950 sm:inline">TruCycle</span>
           </Link>
 
           <div className="hidden items-center gap-8 text-sm font-medium text-tc-app-slate500 md:flex">
-            <a className="transition-colors hover:text-slate-950" href="/#how">
+            <a className="inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-slate-950" href="/#how">
               How it works
             </a>
-            <Link className="transition-colors hover:text-slate-950" to="/browse">Browse items</Link>
+            <Link className="inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-slate-950" to="/browse">Browse items</Link>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
@@ -120,16 +120,16 @@ export function LegalPageLayout({
           <div className="mx-auto mt-20 flex max-w-7xl flex-col items-center justify-between gap-4 border-t border-slate-900/10 pt-8 text-sm text-slate-500 sm:flex-row">
             <span>© {new Date().getFullYear()} TruCycle Ltd. All rights reserved.</span>
             <div className="flex flex-wrap items-center justify-center gap-6">
-              <Link className="no-underline transition-colors hover:text-slate-950" to="/cookies">
+              <Link className="inline-flex min-h-11 min-w-11 items-center no-underline transition-colors hover:text-slate-950" to="/cookies">
                 Cookies
               </Link>
-              <Link className="no-underline transition-colors hover:text-slate-950" to="/privacy">
+              <Link className="inline-flex min-h-11 min-w-11 items-center no-underline transition-colors hover:text-slate-950" to="/privacy">
                 Privacy
               </Link>
-              <Link className="no-underline transition-colors hover:text-slate-950" to="/terms">
+              <Link className="inline-flex min-h-11 min-w-11 items-center no-underline transition-colors hover:text-slate-950" to="/terms">
                 Terms
               </Link>
-              <Link className="no-underline transition-colors hover:text-slate-950" to={isAuthenticated ? '/dashboard' : '/login'}>
+              <Link className="inline-flex min-h-11 min-w-11 items-center no-underline transition-colors hover:text-slate-950" to={isAuthenticated ? '/dashboard' : '/login'}>
                 {isAuthenticated ? 'Dashboard' : 'Log in'}
               </Link>
             </div>

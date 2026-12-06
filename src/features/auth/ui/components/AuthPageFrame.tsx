@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { usePageMeta } from '@/shared/hooks/usePageMeta'
 import logoSrc from '@/assets/logo.svg'
 import checkIconSrc from '@/assets/icons/check.svg'
@@ -97,6 +97,10 @@ export function AuthPageFrame({
         />
 
         <section className="flex h-full basis-[50%] flex-col overflow-y-auto px-[6rem] py-[5rem] max-[900px]:basis-full max-[900px]:px-[3rem] max-[900px]:pb-[3rem] max-[900px]:pt-[2.4rem] max-sm:px-[2rem] max-sm:pb-8 max-sm:pt-[3rem]">
+          <Link aria-label="TruCycle home" className="mb-4 inline-flex min-h-11 min-w-11 shrink-0 items-center gap-2.5 self-start font-semibold text-tc-auth-formTitle no-underline min-[901px]:hidden" to="/">
+            <img alt="" className="h-8 w-8" src={logoSrc} />
+            <span>TruCycle</span>
+          </Link>
           <h1 className="m-0 font-medium text-[clamp(1.7rem,2.4vw,2rem)] text-tc-auth-formTitle">
             {formTitle}
           </h1>
