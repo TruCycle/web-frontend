@@ -32,6 +32,14 @@ const STATUS_LABELS: Record<string, string> = {
 
 const ACTIVE_STATUSES = new Set(['approved', 'pending', 'pending_approval'])
 
+/** Badge on the donor's request cards: a handed-over claim reads Completed, not Approved. */
+export function requestPanelStatus(status: string): 'Pending' | 'Approved' | 'Completed' {
+  const normalized = status.trim().toLowerCase()
+  if (normalized === 'pending' || normalized === 'pending_approval') return 'Pending'
+  if (normalized === 'complete' || normalized === 'completed') return 'Completed'
+  return 'Approved'
+}
+
 function requestsLabel(count: number): string {
   return `${count} request${count === 1 ? '' : 's'}`
 }

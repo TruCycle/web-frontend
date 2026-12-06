@@ -1,3 +1,4 @@
+import type { HandoffMethod } from '@/shared/utils/handoffCustody'
 import type { PaginationMeta } from '@/shared/types/pagination'
 
 export interface ItemImage {
@@ -43,6 +44,8 @@ export interface CollectedItem {
   readonly claimCreatedAt: string | null
   readonly claimApprovedAt: string | null
   readonly claimCompletedAt: string | null
+  /** How the item was handed over (R3A-05); null when the API does not say. */
+  readonly claimHandoffMethod: HandoffMethod | null
   readonly reward: number | null
   readonly rewardCurrency: string | null
   readonly item: {
