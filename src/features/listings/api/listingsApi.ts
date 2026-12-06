@@ -1,6 +1,7 @@
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
+import { readHandoffMethod } from '@/shared/utils/handoffCustody'
 import { publicFirstName } from '@/shared/utils/publicName'
 import type {
   DonorListingItem,
@@ -81,6 +82,7 @@ function mapClaim(value: unknown): ListingClaim | null {
     createdAt: readString(claim.created_at) ?? readString(claim.claim_created_at),
     approvedAt: readString(claim.approved_at) ?? readString(claim.claim_approved_at),
     completedAt: readString(claim.completed_at) ?? readString(claim.claim_completed_at),
+    handoffMethod: readHandoffMethod(claim.handoff_method ?? claim.claim_handoff_method),
     collector:
       mapCollector(claim.collector) ??
       mapCollector(claim.requester) ??

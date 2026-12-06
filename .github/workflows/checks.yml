@@ -50,6 +50,7 @@ jobs:
       - run: npm run test:approval-refresh
       - run: npm run test:public-names
       - run: npm run test:load-retry
+      - run: npm run test:custody
       - run: npm run test:actions
       - run: npm run test:auth-showcase
       - run: npm run lint
