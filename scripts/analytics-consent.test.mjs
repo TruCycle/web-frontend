@@ -13,7 +13,7 @@ const syntheticEnv = {
   VITE_POSTHOG_HOST: 'http://localhost/synthetic-posthog',
 }
 
-function fixture() {
+function fixture(env = syntheticEnv) {
   const storage = { values: new Map(), readError: false, writeError: false, cookieError: false }
   const localStorage = {
     getItem(name) { if (storage.readError) throw Error('blocked'); return storage.values.get(name) ?? null },
@@ -72,7 +72,7 @@ function fixture() {
     })
     vm.runInNewContext(outputText, {
       module, exports: module.exports, require: (request) => load(request, path.dirname(filename)),
-      window, document, Event, Date, console, __testEnv: syntheticEnv,
+      window, document, Event, Date, console, __testEnv: env,
       fetch() { throw Error('External requests are prohibited in consent unit tests') },
     }, { filename })
     return module.exports
@@ -260,4 +260,16 @@ test('withdrawal removes PostHog window identifiers while preserving unrelated s
   }
   assert.equal(f.storage.values.get('tc_handoff_pending'), 'preserve')
   assert.equal(f.storage.values.get('ph_other-project_window_id'), 'preserve')
+})
+
+test('PostHog always sends to the EU host, whatever VITE_POSTHOG_HOST says', async () => {
+  const { VITE_POSTHOG_HOST: _unused, ...withoutHost } = syntheticEnv
+  for (const env of [withoutHost, { ...syntheticEnv, VITE_POSTHOG_HOST: 'https://us.i.posthog.com' }]) {
+    const f = fixture(env)
+    f.consent.setTrackingConsentStatus('accepted')
+    f.posthog.trackPostHogPageview('/browse')
+    await flushImports()
+    assert.equal(f.calls.inits, 1)
+    assert.equal(f.options().api_host, 'https://eu.i.posthog.com', `host ${env.VITE_POSTHOG_HOST ?? 'unset'}`)
+  }
 })
