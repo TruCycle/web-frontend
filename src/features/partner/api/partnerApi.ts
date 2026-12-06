@@ -1,3 +1,4 @@
+import { beginInvestorAction } from '@/shared/lib/analytics/posthogAnalytics'
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
@@ -220,6 +221,9 @@ function mapPartnerQrActionResult(value: unknown): PartnerQrActionResult {
   const scanEventsSource = Array.isArray(payload?.scan_events) ? payload.scan_events : []
 
   return {
+    transitioned: payload?.transitioned === true,
+    category: readString(payload?.category),
+    weightKg: typeof payload?.weight_kg === 'number' && Number.isFinite(payload.weight_kg) && payload.weight_kg >= 0 ? payload.weight_kg : null,
     scanType: readString(payload?.scan_type) ?? readString(payload?.scanType),
     scanResult: readString(payload?.scan_result) ?? readString(payload?.scanResult),
     itemStatus: readString(payload?.item_status) ?? readString(payload?.itemStatus),
@@ -291,6 +295,7 @@ export async function fetchMyPartnerShops(): Promise<PartnerShop[]> {
 export async function createPartnerShop(
   payload: CreatePartnerShopPayload,
 ): Promise<PartnerShop> {
+  const capture = beginInvestorAction()
   const response = await apiRequest<unknown, Record<string, unknown>>('/shops', {
     method: 'POST',
     body: mapShopPayload(payload),
@@ -302,6 +307,7 @@ export async function createPartnerShop(
     throw new Error('Unexpected create shop response payload')
   }
 
+  capture('partner_shop_created', { postcode_district: shop.postcode })
   return shop
 }
 
@@ -413,6 +419,7 @@ export async function confirmPartnerDropoff(
   itemId: string,
   shopId: string,
 ): Promise<PartnerQrActionResult> {
+  const capture = beginInvestorAction()
   const response = await apiRequest<unknown, { shop_id: string; action: 'accept' }>(
     `/qr/item/${encodeURIComponent(itemId)}/dropoff-in`,
     {
@@ -424,13 +431,16 @@ export async function confirmPartnerDropoff(
     },
   )
 
-  return mapPartnerQrActionResult(unwrapApiData<unknown>(response))
+  const result = mapPartnerQrActionResult(unwrapApiData<unknown>(response))
+  if (result.scanResult === 'accepted' && result.transitioned) capture('partner_dropoff_confirmed', { item_id: itemId })
+  return result
 }
 
 export async function completePartnerPickup(
   itemId: string,
   shopId: string,
 ): Promise<PartnerQrActionResult> {
+  const capture = beginInvestorAction()
   const response = await apiRequest<unknown, { shop_id: string }>(
     `/qr/item/${encodeURIComponent(itemId)}/claim-out`,
     {
@@ -439,5 +449,10 @@ export async function completePartnerPickup(
     },
   )
 
-  return mapPartnerQrActionResult(unwrapApiData<unknown>(response))
+  const result = mapPartnerQrActionResult(unwrapApiData<unknown>(response))
+  if (result.scanResult === 'completed' && result.claimStatus === 'complete') {
+    capture('partner_pickup_completed', { item_id: itemId })
+    capture('item_rescued', { item_id: itemId, source: 'listing', category: result.category, weight_kg: result.weightKg !== null && result.weightKg >= 0 ? result.weightKg : null, via_shop: true })
+  }
+  return result
 }

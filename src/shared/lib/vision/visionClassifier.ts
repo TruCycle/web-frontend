@@ -1,3 +1,4 @@
+import { beginInvestorAction } from '@/shared/lib/analytics/posthogAnalytics'
 // Cloudflare Worker-backed image recognition for the Spot flow.
 //
 // Replaces the in-browser MobileNet/TensorFlow classifier: the image is
@@ -98,10 +99,22 @@ async function compressImage(file: File): Promise<Blob> {
  * configured / could not produce a confident structured result.
  */
 export async function classifyImageWithWorker(file: File, context: 'spot' | 'listing' = 'spot'): Promise<CatalogHint | null> {
-  if (!isVisionConfigured()) {
-    return null
+  if (!isVisionConfigured()) return null
+  const capture = beginInvestorAction()
+  const started = Date.now()
+  try {
+    const hint = await classifyConfiguredImage(file, context)
+    if (context === 'spot') capture('spot_photo_analysed', {
+      outcome: hint ? 'success' : 'error', ai_category: hint?.category ?? null, duration_ms: Date.now() - started,
+    })
+    return hint
+  } catch (error) {
+    if (context === 'spot') capture('spot_photo_analysed', { outcome: 'error', ai_category: null, duration_ms: Date.now() - started })
+    throw error
   }
+}
 
+async function classifyConfiguredImage(file: File, context: 'spot' | 'listing'): Promise<CatalogHint | null> {
   const compressed = await compressImage(file)
   const formData = new FormData()
   formData.append('image', compressed, 'spot.jpg')

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createLoader, readSource } from './ts-module-loader.mjs'
 
 let response
-const load = createLoader({ '@/shared/lib/api/client': { apiRequest: async () => response } })
+const load = createLoader({ '@/shared/lib/analytics/posthogAnalytics': { beginInvestorAction: () => () => {} }, '@/shared/lib/api/client': { apiRequest: async () => response } })
 const api = () => load('src/features/items/api/itemsApi.ts')
 const itemId = '00000000-0000-4000-8000-000000000001'
 const item = (fields = {}) => ({ id: itemId, title: 'Chair', status: 'active', location: { precision: 'approximate', postcode: 'E16 2RD' }, ...fields })
