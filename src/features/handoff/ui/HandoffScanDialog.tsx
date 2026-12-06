@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Modal } from '@/shared/ui/modal/Modal'
 import { Button } from '@/shared/ui/button/Button'
 import { CameraQrScanner, type CameraQrStatus } from '@/shared/ui/qr'
@@ -59,7 +59,14 @@ function HandoffScanBody({ itemId, itemTitle, onClose, onCompleted }: {
   const [code, setCode] = useState('')
   const [submission, setSubmission] = useState<Submission>({ phase: 'idle' })
   const uncertain = useRef(false)
+  const codeInput = useRef<HTMLInputElement>(null)
   const isSubmitting = submission.phase === 'submitting'
+
+  // Keyboard and screen-reader users land in the code field, not on the button
+  // that replaced "Type the code instead" (Enter there would reopen the camera).
+  useEffect(() => {
+    if (mode === 'code') codeInput.current?.focus()
+  }, [mode])
 
   const restartCamera = () => {
     setIsInvalidQr(false)
@@ -146,7 +153,7 @@ function HandoffScanBody({ itemId, itemTitle, onClose, onCompleted }: {
             if (isCompleteHandoffCode(code) && !isSubmitting) void submit({ itemId, code })
           }}
         >
-          <HandoffCodeInput value={code} onChange={setCode} disabled={isSubmitting} />
+          <HandoffCodeInput ref={codeInput} value={code} onChange={setCode} disabled={isSubmitting} />
           <Button type="submit" variant="primary" className="w-full" disabled={!isCompleteHandoffCode(code) || isSubmitting}>
             {isSubmitting ? 'Completing handoff…' : 'Collect item'}
           </Button>

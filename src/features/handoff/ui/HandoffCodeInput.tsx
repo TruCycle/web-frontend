@@ -1,14 +1,15 @@
-import { useId } from 'react'
+import { useId, type Ref } from 'react'
 import { HANDOFF_CODE_LENGTH, normalizeHandoffCodeInput } from '../lib/handoffCode'
 
 interface HandoffCodeInputProps {
   readonly value: string
   readonly onChange: (value: string) => void
   readonly disabled?: boolean
+  readonly ref?: Ref<HTMLInputElement>
 }
 
 /** One field for the 6-character code. Typing or pasting is uppercased and filtered. */
-export function HandoffCodeInput({ value, onChange, disabled = false }: HandoffCodeInputProps) {
+export function HandoffCodeInput({ value, onChange, disabled = false, ref }: HandoffCodeInputProps) {
   const inputId = useId()
   const hintId = useId()
   return (
@@ -17,6 +18,7 @@ export function HandoffCodeInput({ value, onChange, disabled = false }: HandoffC
         6-character code
       </label>
       <input
+        ref={ref}
         id={inputId}
         type="text"
         className="h-14 w-full rounded-xl border border-slate-200 bg-white px-3 text-center font-mono text-2xl font-bold uppercase tracking-[0.3em] text-slate-900 outline-none focus:border-tc-app-primary focus:ring-4 focus:ring-tc-app-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100"
