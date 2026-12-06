@@ -23,7 +23,7 @@ export function AuthCheckbox({
   return (
     <label
       className={classNames(
-        'inline-flex cursor-pointer items-center gap-[0.55rem]',
+        'inline-flex min-h-11 cursor-pointer items-center gap-[0.55rem]',
         disabled && 'cursor-not-allowed opacity-70',
         className,
       )}
