@@ -39,6 +39,23 @@ test('custody times near midnight show the UK date, not the viewer\'s date', () 
   assert.equal(at('2026-12-07T03:30:00.000Z'), 'Collected by QA · 7 Dec 03:30 GMT')
 })
 
+// UK clocks change on 29 Mar 2026 (01:00 GMT -> 02:00 BST) and 25 Oct 2026
+// (02:00 BST -> 01:00 GMT). New York changes on other dates, so these cases
+// only pass if the UK rules are used.
+test('custody times switch from GMT to BST when UK clocks go forward', () => {
+  const time = (completedAt) => custody().formatHandoffTime(completedAt)
+  assert.equal(time('2026-03-29T00:59:00Z'), '29 Mar 00:59 GMT')
+  assert.equal(time('2026-03-29T01:00:00Z'), '29 Mar 02:00 BST')
+  assert.equal(line({ who: 'QA', method: null, completedAt: '2026-03-29T01:00:00Z' }), 'Collected by QA · 29 Mar 02:00 BST')
+})
+
+test('the repeated hour when UK clocks go back is told apart by its zone', () => {
+  const time = (completedAt) => custody().formatHandoffTime(completedAt)
+  assert.equal(time('2026-10-25T00:30:00Z'), '25 Oct 01:30 BST')
+  assert.equal(time('2026-10-25T01:30:00Z'), '25 Oct 01:30 GMT')
+  assert.equal(line({ who: 'QA', method: null, completedAt: '2026-10-25T01:30:00Z' }), 'Collected by QA · 25 Oct 01:30 GMT')
+})
+
 test('custody line hides the method when the API does not send one, and the time when it is unusable', () => {
   assert.equal(line({ who: 'QA', method: null, completedAt: COMPLETED_AT }), 'Collected by QA · 6 Dec 06:26 GMT')
   assert.equal(line({ who: 'QA', method: 'qr', completedAt: null }), 'Collected by QA · by QR code')
