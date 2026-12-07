@@ -27,7 +27,6 @@ test('real SDK drops pending batches and retries after consent withdrawal', { ti
       root: directory, configFile: false, envDir: false, logLevel: 'error',
       define: {
         'import.meta.env.VITE_POSTHOG_PROJECT_TOKEN': JSON.stringify('synthetic-project'),
-        'import.meta.env.VITE_POSTHOG_HOST': JSON.stringify('https://collector.example.test'),
       },
       build: { outDir: join(directory, 'dist'), emptyOutDir: true },
     })
@@ -48,7 +47,8 @@ test('real SDK drops pending batches and retries after consent withdrawal', { ti
           const url = new URL(request.url())
           diagnostics.push(url.origin + url.pathname)
           if (url.origin === origin) return void request.continue()
-          if (url.origin === 'https://collector.example.test' && ['/e/', '/i/v0/e/'].includes(url.pathname)) {
+          // The EU collector is pinned in code; intercept it so nothing reaches PostHog.
+          if (url.origin === 'https://eu.i.posthog.com' && ['/e/', '/i/v0/e/'].includes(url.pathname)) {
             requests.push(Date.now())
             return void request.respond({ status: scenario === 'retry' ? 500 : 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"status":1}' })
           }

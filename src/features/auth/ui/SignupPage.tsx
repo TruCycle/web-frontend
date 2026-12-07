@@ -146,11 +146,6 @@ export default function SignupPage({
       className={className}
       formTitle="Welcome to TruCycle"
       formDescription="Create your free account to start making an impact"
-      showcase={{
-        avatarSrc: '/profile-picture.jpg',
-        quote:
-          'TruCycle makes donating my unused items easy, secure, and straightforward.',
-      }}
       footer={
         <p className={authFooterCopyClassName}>
           Already have an account?{' '}
@@ -216,7 +211,7 @@ export default function SignupPage({
             </button>
           </div>
 
-          <Link className="text-center text-sm font-medium text-tc-auth-link no-underline hover:underline" to="/login">
+          <Link className={classNames(authFooterLinkClassName, 'text-center text-sm font-medium')} to="/login">
             I&apos;ve verified my email, continue to login
           </Link>
         </div>
