@@ -64,7 +64,7 @@ test('account-wide completed_exchanges, when the API returns it, wins for donors
 
 test('impact decoder reads completed_exchanges and degrades to null on the live API without it', async () => {
   let response
-  const api = createLoader({ '@/shared/lib/api/client': { apiRequest: async () => response } })('src/features/items/api/itemsApi.ts')
+  const api = createLoader({ '@/shared/lib/analytics/posthogAnalytics': { beginInvestorAction: () => () => {} }, '@/shared/lib/api/client': { apiRequest: async () => response } })('src/features/items/api/itemsApi.ts')
   response = { data: { total_co2_saved_kg: 1, items_exchanged: 3, items_donated: 2, completed_exchanges: 9 } }
   assert.equal((await api.fetchImpactMetrics()).completedExchanges, 9)
   for (const value of [undefined, null, -1, 'nine']) {
