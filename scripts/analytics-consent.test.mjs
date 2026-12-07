@@ -13,8 +13,8 @@ const syntheticEnv = {
   VITE_POSTHOG_HOST: 'http://localhost/synthetic-posthog',
 }
 
-function fixture(appEnv, cachedUserId) {
-  const testEnv = { ...syntheticEnv, VITE_APP_ENV: appEnv }
+function fixture(appEnv, cachedUserId, env = syntheticEnv) {
+  const testEnv = { ...env, VITE_APP_ENV: appEnv }
   let sdkUserId = cachedUserId
   const storage = { values: new Map(), readError: false, writeError: false, cookieError: false }
   const localStorage = {
@@ -387,4 +387,16 @@ test('network action belongs to its starting consent and account, never a later 
   withdrawn('listing_claim_requested',{item_id:anonymousId});assert.equal(f.calls.events.length,0)
   f.posthog.beginInvestorAction()('listing_claim_requested',{item_id:anonymousId})
   assert.equal(f.calls.events.length,1)
+})
+
+test('PostHog always sends to the EU host, whatever VITE_POSTHOG_HOST says', async () => {
+  const { VITE_POSTHOG_HOST: _unused, ...withoutHost } = syntheticEnv
+  for (const env of [withoutHost, { ...syntheticEnv, VITE_POSTHOG_HOST: 'https://us.i.posthog.com' }]) {
+    const f = fixture(undefined, undefined, env)
+    f.consent.setTrackingConsentStatus('accepted')
+    f.posthog.trackPostHogPageview('/browse')
+    await flushImports()
+    assert.equal(f.calls.inits, 1)
+    assert.equal(f.options().api_host, 'https://eu.i.posthog.com', `host ${env.VITE_POSTHOG_HOST ?? 'unset'}`)
+  }
 })

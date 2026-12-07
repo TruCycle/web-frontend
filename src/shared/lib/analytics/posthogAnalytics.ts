@@ -158,9 +158,9 @@ export function syncPostHogConsent(): void {
     // An incompatible SDK must leave optional analytics disabled.
     if (!delivery) return
     deliveryConsent = delivery
-    const host = import.meta.env.VITE_POSTHOG_HOST?.trim()
     posthog.init(token, {
-      ...(host ? { api_host: host } : {}), defaults: '2026-01-30',
+      // Pinned: the policy pages promise EU processing, so no env override or SDK US default.
+      api_host: 'https://eu.i.posthog.com', defaults: '2026-01-30',
       opt_out_capturing_by_default: true, opt_out_persistence_by_default: true,
       // The SDK persists session-entry URLs before before_send. Keep attribution
       // and anonymous IDs in memory so auth tokens never enter browser storage.

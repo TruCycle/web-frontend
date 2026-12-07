@@ -104,11 +104,6 @@ export default function PartnerOnboardPage() {
           'Manage donor handoffs from one dashboard',
           'Review your shop activity',
         ],
-        quote: 'Keep your shop details current so members can plan their handoff.',
-        avatarLabel: 'TC',
-        authorName: 'Partner guidance',
-        authorRole: 'TruCycle',
-        dateLabel: '',
       }}
       footer={
         <p className={authFooterCopyClassName}>

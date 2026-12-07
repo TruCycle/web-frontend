@@ -412,11 +412,6 @@ export default function PasswordResetPage() {
     <AuthPageFrame
       formTitle={formTitle}
       formDescription={formDescription}
-      showcase={{
-        avatarSrc: '/profile-picture.jpg',
-        quote:
-          'TruCycle makes donating my unused items easy, secure, and straightforward.',
-      }}
     >
       <form className="mt-8 grid gap-4" onSubmit={onSubmit}>
         {renderStepContent()}
