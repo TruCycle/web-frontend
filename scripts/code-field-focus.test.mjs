@@ -166,11 +166,13 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 412, height: 915 }
 // description). A successful submit is unchanged.
 // Bodies match the backend handoff error envelope ({ status, code, message, data }).
 // A mistyped code is 404 NOT_FOUND; 410 EXPIRED_OR_USED is an expired or used code.
+// A 5xx carries no code: the backend's global filter sends its generic envelope.
+// Each case expects its own collector title (src/features/handoff/lib/handoffCopy.ts).
 const handoffFailure = (status, code, message) => ({ status, contentType: 'application/json', body: JSON.stringify({ status: 'error', code, message, data: null }) })
 const failures = [
-  { name: 'mistyped code', complete: handoffFailure(404, 'NOT_FOUND', 'No active handoff matches this code') },
-  { name: 'expired or used code', complete: handoffFailure(410, 'EXPIRED_OR_USED', 'This handoff code has expired or was already used') },
-  { name: 'server error', complete: { status: 500, contentType: 'application/json', body: JSON.stringify({ statusCode: 500, message: 'Internal' }) } },
+  { name: 'mistyped code', title: 'We couldn’t find this handoff', complete: handoffFailure(404, 'NOT_FOUND', 'No active handoff matches this code') },
+  { name: 'expired or used code', title: 'This code has expired or was already used', complete: handoffFailure(410, 'EXPIRED_OR_USED', 'This handoff code has expired or was already used') },
+  { name: 'server error', title: 'Something went wrong', complete: { status: 500, contentType: 'application/json', body: JSON.stringify({ status: 'error', message: 'An unexpected error occurred', data: null }) } },
 ]
 
 async function submitCode(page) {
@@ -191,16 +193,19 @@ const describedBy = (field) => field.evaluate((node) => (node.getAttribute('aria
 
 for (const viewport of [{ width: 390, height: 664 }, { width: 412, height: 915 }]) {
   const size = `${viewport.width}x${viewport.height}`
-  for (const { name, complete } of failures) {
+  for (const { name, title: expectedTitle, complete } of failures) {
     test(`${size}: after a failed submit (${name}) focus returns to the code field`, async () => {
       const { context, page } = await openCollected(viewport, { complete })
       try {
         const { dialog, field } = await submitCode(page)
         const alert = dialog.getByRole('alert')
         await alert.waitFor({ state: 'visible' })
-        await page.waitForTimeout(100)
+        // Focus moves back in an effect after the alert renders. Wait for it (up to
+        // 2 s), then let the assertions below report what is wrong if it never does.
+        await page.waitForFunction((node) => !node.disabled && node === document.activeElement, await field.elementHandle(), { timeout: 2_000 })
+          .catch((error) => { if (error.name !== 'TimeoutError') throw error })
         const title = (await alert.locator('p').first().textContent()).trim()
-        assert.ok(title.length > 0, 'failure title shown')
+        assert.equal(title, expectedTitle, `failure title (${name})`)
         assert.equal(await field.isEnabled(), true, 'code field enabled again')
         assert.equal(await activeLabel(page), '6-character code', `focus after a failed submit (${name})`)
         assert.equal(await field.evaluate((node) => node === document.activeElement), true)
