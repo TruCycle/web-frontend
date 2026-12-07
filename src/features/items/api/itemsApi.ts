@@ -2,6 +2,7 @@ import { beginInvestorAction } from '@/shared/lib/analytics/posthogAnalytics'
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
+import { readHandoffMethod } from '@/shared/utils/handoffCustody'
 import { outwardPostcode } from '@/shared/utils/outwardPostcode'
 import { COMMUNITY_MEMBER_LABEL, publicFirstName } from '@/shared/utils/publicName'
 import { ApiError } from '@/shared/types/network'
@@ -159,6 +160,7 @@ function mapCollectedItem(value: unknown): CollectedItem | null {
     claimCreatedAt: readString(claim.claim_created_at),
     claimApprovedAt: readString(claim.claim_approved_at),
     claimCompletedAt: readString(claim.claim_completed_at),
+    claimHandoffMethod: readHandoffMethod(claim.claim_handoff_method),
     reward: readNumber(claim.reward),
     rewardCurrency: readString(claim.reward_currency),
     item: {

@@ -33,6 +33,7 @@
     "test:approval-refresh": "node --test scripts/approval-refresh.test.mjs",
     "test:public-names": "node --test scripts/public-names.test.mjs",
     "test:load-retry": "node --test scripts/load-retry.test.mjs",
+    "test:custody": "TZ=America/New_York node --test scripts/custody-display.test.mjs",
     "test:banner-focus": "node --test scripts/banner-focus.test.mjs",
     "test:google-signin": "node --test scripts/google-signin.test.mjs",
     "test:actions": "node --test scripts/pinned-actions.test.mjs",
