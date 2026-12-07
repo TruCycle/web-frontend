@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Modal } from '@/shared/ui/modal/Modal'
 import { Button } from '@/shared/ui/button/Button'
 import { CameraQrScanner, type CameraQrStatus } from '@/shared/ui/qr'
@@ -61,12 +61,19 @@ function HandoffScanBody({ itemId, itemTitle, onClose, onCompleted }: {
   const uncertain = useRef(false)
   const codeInput = useRef<HTMLInputElement>(null)
   const isSubmitting = submission.phase === 'submitting'
+  const failureId = useId()
 
   // Keyboard and screen-reader users land in the code field, not on the button
   // that replaced "Type the code instead" (Enter there would reopen the camera).
   useEffect(() => {
     if (mode === 'code') codeInput.current?.focus()
   }, [mode])
+
+  // The field is disabled while a code is sent, so focus falls to the page.
+  // After a failure, put it back in the field (the failure is its description).
+  useEffect(() => {
+    if (mode === 'code' && submission.phase === 'failed') codeInput.current?.focus()
+  }, [mode, submission])
 
   const restartCamera = () => {
     setIsInvalidQr(false)
@@ -153,7 +160,7 @@ function HandoffScanBody({ itemId, itemTitle, onClose, onCompleted }: {
             if (isCompleteHandoffCode(code) && !isSubmitting) void submit({ itemId, code })
           }}
         >
-          <HandoffCodeInput ref={codeInput} value={code} onChange={setCode} disabled={isSubmitting} />
+          <HandoffCodeInput ref={codeInput} value={code} onChange={setCode} disabled={isSubmitting} errorId={failure ? failureId : undefined} />
           <Button type="submit" variant="primary" className="w-full" disabled={!isCompleteHandoffCode(code) || isSubmitting}>
             {isSubmitting ? 'Completing handoff…' : 'Collect item'}
           </Button>
@@ -163,7 +170,7 @@ function HandoffScanBody({ itemId, itemTitle, onClose, onCompleted }: {
       {mode === 'camera' && isSubmitting ? <p role="status" className="text-sm text-slate-600">Completing handoff…</p> : null}
 
       {failure ? (
-        <div role="alert" className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">
+        <div id={failureId} role="alert" className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">
           <p className="font-semibold text-slate-900">{failure.title}</p>
           <p className="mt-1">{failure.body}</p>
         </div>
