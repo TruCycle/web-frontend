@@ -2,6 +2,7 @@ import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
 import { outwardPostcode } from '@/shared/utils/outwardPostcode'
+import { COMMUNITY_MEMBER_LABEL, publicFirstName } from '@/shared/utils/publicName'
 import { ApiError } from '@/shared/types/network'
 import type {
   BrowseItem,
@@ -44,6 +45,11 @@ function readNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
+function readCount(value: unknown): number | null {
+  const count = readNumber(value)
+  return count !== null && count >= 0 ? count : null
+}
+
 function normalizeImage(value: unknown): ItemImage | null {
   const record = asRecord(value)
   if (!record) {
@@ -63,7 +69,7 @@ function normalizeImage(value: unknown): ItemImage | null {
 
 function formatOwnerName(owner: Record<string, unknown> | null): string {
   if (!owner) {
-    return 'Unknown donor'
+    return COMMUNITY_MEMBER_LABEL
   }
 
   const explicitName = readString(owner.name)
@@ -71,10 +77,7 @@ function formatOwnerName(owner: Record<string, unknown> | null): string {
     return explicitName
   }
 
-  const firstName = readString(owner.firstName) ?? readString(owner.first_name) ?? ''
-  const lastName = readString(owner.lastName) ?? readString(owner.last_name) ?? ''
-  const fullName = `${firstName} ${lastName}`.trim()
-  return fullName || 'Unknown donor'
+  return publicFirstName(owner)
 }
 
 function formatLocationLabel(item: Record<string, unknown> | null): string {
@@ -113,6 +116,7 @@ function mapBrowseItem(value: unknown): BrowseItem | null {
   return {
     id,
     title,
+    description: readString(item.description)?.trim() ?? null,
     category: readString(item.category) ?? 'Uncategorized',
     condition: readString(item.condition) ?? 'Unknown',
     status: readString(item.status) ?? 'unknown',
@@ -166,6 +170,7 @@ function mapCollectedItem(value: unknown): CollectedItem | null {
       qrCode: readString(item.qr_code),
       image: firstImage ?? null,
       ownerName: formatOwnerName(owner),
+      ownerId: readString(owner?.id),
       locationLabel: formatLocationLabel(item),
       dropoffLocationId: readString(dropoffLocation?.id),
     },
@@ -276,6 +281,7 @@ export async function fetchImpactMetrics(): Promise<ImpactMetrics> {
     totalCo2SavedKg: readNumber(data?.total_co2_saved_kg),
     itemsExchanged: readNumber(data?.items_exchanged) ?? 0,
     itemsDonated: readNumber(data?.items_donated) ?? 0,
+    completedExchanges: readCount(data?.completed_exchanges),
     monthlyGoalProgressPercent:
       readNumber(asRecord(data?.monthly_goal)?.progress_percent),
   }

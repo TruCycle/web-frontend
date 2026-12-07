@@ -65,9 +65,6 @@ export function RescueTicker({ onItemClick }: RescueTickerProps) {
                   </span>
                 </div>
                 <div className="flex shrink-0 items-center gap-2 text-xs text-slate-500">
-                  {event.co2eKg != null ? (
-                    <span className="hidden sm:inline">{event.co2eKg.toFixed(1)} kg CO2e</span>
-                  ) : null}
                   <span>{relativeFromNow(event.receivedAt)}</span>
                 </div>
               </button>

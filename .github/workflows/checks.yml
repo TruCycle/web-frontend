@@ -3,8 +3,11 @@ name: Frontend checks
 on:
   pull_request:
     branches: [main, stage, codex/stabilisation-baseline]
+  # Run on every push as well as on pull requests. On 2 Dec 2026 GitHub delayed
+  # and dropped pull_request events, so the required `checks` never appeared on
+  # a PR head. A push-triggered run reports `checks` on the same commit.
   push:
-    branches: [main, 'codex/**']
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
@@ -19,8 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -31,10 +34,25 @@ jobs:
       - run: npm run test:staging
       - run: npm run test:vision
       - run: npm run test:consent
+      - run: npx puppeteer browsers install chrome
+      - run: npm run test:consent:browser
       - run: npm run test:session
       - run: npm run test:socket
       - run: npm run test:messaging
       - run: npm run test:seo
       - run: npm run test:shops
       - run: npm run test:location
+      - run: npm run test:release2
+      - run: npm run test:release4
+      - run: npm run test:headers
+      - run: npm run test:handoff-qr
+      - run: npm run test:activity-points
+      - run: npm run test:review-flow
+      - run: npm run test:approval-refresh
+      - run: npm run test:public-names
+      - run: npm run test:load-retry
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:banner-focus
+      - run: npm run test:actions
+      - run: npm run test:auth-showcase
       - run: npm run lint

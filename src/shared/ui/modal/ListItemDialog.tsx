@@ -13,6 +13,10 @@ import { ReuseSafetyNotice } from '@/shared/ui/reuse/ReuseSafetyNotice';
 import { classifyImageWithWorker, isVisionWorkerEnabled, type CatalogHint } from '@/shared/lib/vision/visionClassifier';
 import { CameraCapture } from '@/shared/ui/camera/CameraCapture';
 import { PhotoCutoutPreview } from '@/shared/ui/camera/PhotoCutoutPreview';
+import { saveProfilePostcode } from '@/shared/lib/profile/profilePostcode';
+import { planPickupLocation, savePickupPostcode } from '@/shared/lib/profile/pickupListing';
+import { useToast } from '@/shared/ui/toast/useToast';
+import { showsHandoffQr } from '@/features/items/lib/handoffQr';
 
 interface ListItemDialogProps {
   isOpen: boolean;
@@ -174,7 +178,7 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
   onClose,
   preselectedShop = null,
 }) => {
-  const { user } = useAuthSession();
+  const { user, refreshUser } = useAuthSession();
   const [locationType, setLocationType] = useState<'address' | 'shop'>(
     preselectedShop ? 'shop' : 'address',
   );
@@ -187,6 +191,11 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
   const [itemName, setItemName] = useState('');
   const [itemDescription, setItemDescription] = useState('');
   const [pickupAddressLine, setPickupAddressLine] = useState('');
+  // null until edited: the field shows the last saved postcode, else the profile one.
+  const [pickupPostcodeInput, setPickupPostcodeInput] = useState<string | null>(null);
+  const [savedPostcode, setSavedPostcode] = useState<string | null>(null);
+  const [postcodeError, setPostcodeError] = useState<string | null>(null);
+  const { info } = useToast();
   const [isSuccess, setIsSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -199,6 +208,7 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
 
   const [createdQrCodeUrl, setCreatedQrCodeUrl] = useState<string | null>(null);
   const [createdPickupLocation, setCreatedPickupLocation] = useState<CreatedPickupLocation | null>(null);
+  const [createdPickupOption, setCreatedPickupOption] = useState<CreateItemRequest['pickup_option'] | null>(null);
   const [qrDownloadError, setQrDownloadError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -306,11 +316,14 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
     setItemName('');
     setItemDescription('');
     setPickupAddressLine('');
+    setPickupPostcodeInput(null);
+    setPostcodeError(null);
     setIsSuccess(false);
     setIsSubmitting(false);
     setSubmitError(null);
     setCreatedQrCodeUrl(null);
     setCreatedPickupLocation(null);
+    setCreatedPickupOption(null);
     setQrDownloadError(null);
     setShopsError(null);
     setShopSearchQuery(preselectedShop?.name ?? '');
@@ -335,9 +348,8 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
       return;
     }
 
-    const postcode = user?.postcode?.trim() ?? '';
-    void fetchNearbyShops(postcode);
-  }, [isOpen, locationType, user?.postcode]);
+    void fetchNearbyShops(savedPostcode ?? user?.postcode?.trim() ?? '');
+  }, [isOpen, locationType, savedPostcode, user?.postcode]);
 
   useEffect(() => {
     if (!preselectedShop || nearbyShops.some((shop) => shop.id === preselectedShop.id)) {
@@ -507,38 +519,25 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
     const normalizedItemName = itemName.trim();
     const normalizedCategory = selectedCategory.trim();
     const normalizedDescription = itemDescription.trim();
-    const profilePostcode = user?.postcode?.trim() ?? '';
+    const profilePostcode = savedPostcode ?? user?.postcode?.trim() ?? '';
     const usingAddress = locationType === 'address';
     const resolvedShop = selectedShop ?? preselectedShop;
-    const resolvedAddressLine = usingAddress
-      ? pickupAddressLine.trim()
-      : (resolvedShop?.address ?? '').trim();
-    const resolvedPostcode = usingAddress
-      ? profilePostcode
-      : (resolvedShop?.postcode ?? '').trim();
 
     if (!normalizedItemName || !normalizedCategory || !selectedCondition) {
       setSubmitError('Please provide item name, category and condition before listing.');
       return;
     }
 
-    if (usingAddress && !profilePostcode) {
-      setSubmitError('Your profile postcode is required for My Address pickup.');
-      return;
-    }
-
-    if (usingAddress && !resolvedAddressLine) {
-      setSubmitError('Please provide your pickup address line.');
-      return;
-    }
-
-    if (!usingAddress && !resolvedShop) {
-      setSubmitError('Please search and select a partner shop.');
-      return;
-    }
-
-    if (!resolvedAddressLine || !resolvedPostcode) {
-      setSubmitError('Pickup location details are incomplete.');
+    const plan = planPickupLocation({
+      locationType,
+      postcodeInput: pickupPostcodeInput,
+      profilePostcode,
+      addressLine: pickupAddressLine,
+      shop: resolvedShop ?? null,
+    });
+    if (!plan.ok) {
+      if (plan.field === 'postcode') setPostcodeError(plan.message);
+      else setSubmitError(plan.message);
       return;
     }
 
@@ -567,15 +566,25 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
       condition: selectedCondition as CreateItemRequest['condition'],
       category: normalizedCategory,
       images: uploadedImages.length > 0 ? uploadedImages : undefined,
-      address_line: resolvedAddressLine,
-      postcode: resolvedPostcode,
-      pickup_option: usingAddress ? 'exchange' : 'donate',
-      dropoff_location_id: usingAddress ? undefined : resolvedShop?.id,
+      ...plan.location,
     };
 
     try {
       setIsSubmitting(true);
       setSubmitError(null);
+      setPostcodeError(null);
+
+      // Saved before the item is created, so it stays saved even if creating the item fails.
+      if (plan.postcodeToSave) {
+        const saved = await savePickupPostcode(plan.postcodeToSave, { save: saveProfilePostcode, refreshUser });
+        if (saved.kind === 'field-error') {
+          setPostcodeError(saved.message);
+          return;
+        }
+        if (saved.kind === 'saved') setSavedPostcode(saved.postcode);
+        // The item still carries this postcode; only the profile copy was not updated.
+        else info('Postcode not saved', 'We will list your item, but your profile postcode was not updated.');
+      }
 
       const response = await apiRequest<unknown, CreateItemRequest>('/items', {
         method: 'POST',
@@ -585,9 +594,10 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
       const qrCodeUrl = readString(responseData?.qr_code);
 
       setCreatedQrCodeUrl(qrCodeUrl);
+      setCreatedPickupOption(payload.pickup_option);
       setCreatedPickupLocation({
         title: usingAddress ? 'My Address' : resolvedShop?.name ?? 'Partner Shop',
-        address: `${resolvedAddressLine}${resolvedPostcode ? `, ${resolvedPostcode}` : ''}`,
+        address: `${plan.location.address_line}, ${plan.location.postcode}`,
       });
       setIsSuccess(true);
     } catch (error) {
@@ -671,25 +681,27 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
             </p>
           </div>
 
-          <div className="rounded-xl p-4 text-center">
-            <div className="mx-auto mb-2 flex h-72 w-72 items-center justify-center rounded-xl bg-white p-2">
-              {createdQrCodeUrl ? (
-                <img
-                  src={createdQrCodeUrl}
-                  alt="Listing QR code"
-                  className="h-full w-full rounded object-contain"
-                />
-              ) : (
-                <QrCode size={52} className="text-emerald-700" strokeWidth={1.5} />
+          {showsHandoffQr(createdPickupOption) ? (
+            <div className="rounded-xl p-4 text-center">
+              <div className="mx-auto mb-2 flex h-72 w-72 items-center justify-center rounded-xl bg-white p-2">
+                {createdQrCodeUrl ? (
+                  <img
+                    src={createdQrCodeUrl}
+                    alt="Listing QR code"
+                    className="h-full w-full rounded object-contain"
+                  />
+                ) : (
+                  <QrCode size={52} className="text-emerald-700" strokeWidth={1.5} />
+                )}
+              </div>
+              <p className="text-sm text-[#222222BF]">
+                Share this QR code with potential collectors or use it at handoff.
+              </p>
+              {createdQrCodeUrl ? null : (
+                <p className="mt-2 text-sm text-orange-600">QR code was not returned for this listing.</p>
               )}
             </div>
-            <p className="text-sm text-[#222222BF]">
-              Share this QR code with potential collectors or use it at handoff.
-            </p>
-            {createdQrCodeUrl ? null : (
-              <p className="mt-2 text-sm text-orange-600">QR code was not returned for this listing.</p>
-            )}
-          </div>
+          ) : null}
 
           <div className="rounded-xl border border-[#A4F5A680] bg-[#A4F5A60D] p-5">
             <div className="flex items-start gap-2">
@@ -707,9 +719,11 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
 
           <div className="flex justify-end gap-3 py-3">
             <Button variant="secondary" onClick={handleClose}>Done</Button>
-            <Button variant="primary" onClick={() => { void handleSaveQrCode(); }} disabled={!createdQrCodeUrl}>
-              Save QR Code
-            </Button>
+            {showsHandoffQr(createdPickupOption) ? (
+              <Button variant="primary" onClick={() => { void handleSaveQrCode(); }} disabled={!createdQrCodeUrl}>
+                Save QR Code
+              </Button>
+            ) : null}
           </div>
         </div>
       </Modal>
@@ -917,14 +931,24 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
                 value={pickupAddressLine}
                 onChange={(event) => setPickupAddressLine(event.target.value)}
               />
-              <label className="text-sm font-semibold text-slate-700">Your profile postcode</label>
+              <label htmlFor="list-item-postcode" className="text-sm font-semibold text-slate-700">Your postcode</label>
               <input
+                id="list-item-postcode"
                 type="text"
-                readOnly
-                className={classNames(inputClassName, 'bg-slate-100 text-slate-600')}
-                value={user?.postcode ?? ''}
-                placeholder="No postcode on profile"
+                autoComplete="postal-code"
+                className={inputClassName}
+                value={pickupPostcodeInput ?? savedPostcode ?? user?.postcode ?? ''}
+                onChange={(event) => {
+                  setPickupPostcodeInput(event.target.value);
+                  setPostcodeError(null);
+                }}
+                placeholder="e.g., E16 2RD"
+                aria-invalid={postcodeError ? true : undefined}
+                aria-describedby={postcodeError ? 'list-item-postcode-error' : undefined}
               />
+              {postcodeError ? (
+                <p id="list-item-postcode-error" role="alert" className="text-sm text-rose-600">{postcodeError}</p>
+              ) : null}
             </div>
           ) : (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3">

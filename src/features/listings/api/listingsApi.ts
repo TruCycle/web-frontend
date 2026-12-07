@@ -1,6 +1,7 @@
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
+import { publicFirstName } from '@/shared/utils/publicName'
 import type {
   DonorListingItem,
   ListingClaim,
@@ -40,16 +41,7 @@ function readCollectorName(value: Record<string, unknown>): string {
     return explicitName
   }
 
-  const firstName =
-    readString(value.firstName) ??
-    readString(value.first_name) ??
-    ''
-  const lastName =
-    readString(value.lastName) ??
-    readString(value.last_name) ??
-    ''
-  const fullName = `${firstName} ${lastName}`.trim()
-  return fullName || 'Unknown collector'
+  return publicFirstName(value)
 }
 
 function mapCollector(value: unknown): ListingCollector | null {
@@ -120,12 +112,28 @@ function byMostRecentClaimDate(first: ListingClaim, second: ListingClaim): numbe
   return secondTimestamp - firstTimestamp
 }
 
+function dedupeClaims(claims: ListingClaim[]): ListingClaim[] {
+  return claims.reduce<ListingClaim[]>((current, nextClaim) => {
+    if (current.some((entry) => entry.id === nextClaim.id)) {
+      return current
+    }
+
+    return [...current, nextClaim]
+  }, [])
+}
+
 function mapClaims(item: Record<string, unknown>): ListingClaim[] {
+  // The API's `claims` lists every claim in its own order (approved, pending oldest first, then the rest).
+  if (Array.isArray(item.claims)) {
+    return dedupeClaims(
+      [...item.claims, item.claim]
+        .map((entry) => mapClaim(entry))
+        .filter((entry): entry is ListingClaim => entry !== null),
+    )
+  }
+
   const entries: unknown[] = []
 
-  if (Array.isArray(item.claims)) {
-    entries.push(...item.claims)
-  }
   if (Array.isArray(item.claim_requests)) {
     entries.push(...item.claim_requests)
   }
@@ -140,15 +148,7 @@ function mapClaims(item: Record<string, unknown>): ListingClaim[] {
     .map((entry) => mapClaim(entry))
     .filter((entry): entry is ListingClaim => entry !== null)
 
-  const deduped = mapped.reduce<ListingClaim[]>((current, nextClaim) => {
-    if (current.some((entry) => entry.id === nextClaim.id)) {
-      return current
-    }
-
-    return [...current, nextClaim]
-  }, [])
-
-  return deduped.sort(byMostRecentClaimDate)
+  return dedupeClaims(mapped).sort(byMostRecentClaimDate)
 }
 
 function mapStatus(itemStatus: string, claimStatus: string | null): ListingStatus {
@@ -209,9 +209,11 @@ function mapListing(value: unknown): DonorListingItem | null {
     return null
   }
 
+  const allClaimsListed = Array.isArray(item.claims)
   const claims = mapClaims(item)
-  const primaryClaim = claims[0] ?? null
+  const primaryClaim = allClaimsListed ? null : (claims[0] ?? null)
   const fallbackClaim = asRecord(item.claim)
+  // The listing status keeps following the single `claim`, as before `claims` existed.
   const claimStatus =
     primaryClaim?.status ??
     readString(fallbackClaim?.status) ??
@@ -239,6 +241,7 @@ function mapListing(value: unknown): DonorListingItem | null {
     rewardCurrency: readString(item.reward_currency),
     co2SavedKg: readNumber(item.estimated_co2_saved_kg),
     claims,
+    allClaimsListed,
   }
 }
 

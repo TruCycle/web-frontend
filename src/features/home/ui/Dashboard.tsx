@@ -1,17 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Search, ChevronRight, SlidersHorizontal, X } from 'lucide-react'
 import { Button } from '@/shared/ui/button/Button'
 import { usePageMeta } from '@/shared/hooks/usePageMeta'
 import collectedItemsIcon from '@/assets/icons/collected-items-icon.svg'
 import exchangeIcon from '@/assets/icons/exchange-icon.svg'
-import sizeIcon from '@/assets/icons/size-icon.svg'
 import rewardIcon from '@/assets/icons/reward-icon.svg'
-import { DonorEnvironmentalImpactCard } from '@/features/home/ui/components/DonorEnvironmentalImpactCard'
 import { SuccessDialog } from '@/shared/ui/modal/SuccessDialog'
 import { ListItemDialog } from '@/shared/ui/modal/ListItemDialog'
 import { ItemDetailsDialog } from '@/shared/ui/modal/ItemDetailsDialog'
 import { ItemQrCodeDialog } from '@/shared/ui/modal/ItemQrCodeDialog'
+import { shouldShowDonorListingQrAction } from '@/features/items/lib/handoffQr'
 import { CustomSelect } from '@/shared/ui/select'
 import { useUserRole } from '@/shared/context/useUserRole'
 import { useCollectorDashboard } from '@/features/home/hooks/useCollectorDashboard'
@@ -22,6 +21,7 @@ import { ListingOffcanvas } from '@/features/listings/ui/components/ListingOffca
 import { useToast } from '@/shared/ui/toast/useToast'
 import { useAuthSession } from '@/shared/context/useAuthSession'
 import { fetchImpactMetrics } from '@/features/items/api/itemsApi'
+import { withLoadRetry } from '@/shared/lib/api/loadRetry'
 import type { BrowseItem, ImpactMetrics } from '@/features/items/types'
 import type { DonorListingItem } from '@/features/listings/types'
 import { NewItemButton } from '@/shared/ui/button/NewItemButton'
@@ -32,6 +32,13 @@ import { LevelBadge } from '@/features/gamification/ui/components/LevelBadge'
 import { ProgressBar } from '@/features/gamification/ui/components/ProgressBar'
 import { StreakIndicator } from '@/features/gamification/ui/components/StreakIndicator'
 import { RescueTicker } from '@/features/gamification/ui/components/RescueTicker'
+import { buildDashboardStatTiles, type DashboardStatKey } from '@/features/home/lib/dashboardStats'
+
+const statIcons: Record<DashboardStatKey, string> = {
+  listed: collectedItemsIcon,
+  completed: exchangeIcon,
+  points: rewardIcon,
+}
 
 function statColor(index: number): string {
   if (index === 0) return 'bg-tc-app-primary/10'
@@ -54,6 +61,7 @@ export default function Dashboard() {
   const isDonorMode = role === 'donor'
   const showStats = location.pathname === '/dashboard'
   const [isSuccessOpen, setIsSuccessOpen] = useState(false)
+  const listingsHeadingRef = useRef<HTMLHeadingElement>(null)
   const [isListItemDialogOpen, setIsListItemDialogOpen] = useState(false)
   const [isFiltersOpen, setIsFiltersOpen] = useState(false)
   const [selectedBrowseItem, setSelectedBrowseItem] = useState<BrowseItem | null>(null)
@@ -64,7 +72,7 @@ export default function Dashboard() {
     items,
     categories,
     conditions,
-    stats,
+    completedExchanges,
     isLoadingItems,
     isLoadingStats,
     isClaimingItemId,
@@ -83,6 +91,7 @@ export default function Dashboard() {
     error: donorError,
     removingId,
     removeListing,
+    markClaimApproved,
   } = useDonorListings(isDonorMode)
   const {
     progress: userProgress,
@@ -107,26 +116,30 @@ export default function Dashboard() {
     }
   }
 
-  // Account-wide donor totals. The listings page only holds the first page of items.
+  // Account-wide totals from /items/me/impact. completed_exchanges (collector or donor)
+  // is used when the API returns it; otherwise each role falls back to its own count.
   // undefined while loading, null when the request failed.
-  const [donorImpact, setDonorImpact] = useState<ImpactMetrics | null | undefined>(undefined)
+  const [impact, setImpact] = useState<ImpactMetrics | null | undefined>(undefined)
   useEffect(() => {
-    if (!isDonorMode) return
+    if (!showStats) return
     let active = true
-    fetchImpactMetrics()
-      .then(metrics => { if (active) setDonorImpact(metrics) })
-      .catch(() => { if (active) setDonorImpact(null) })
+    withLoadRetry(fetchImpactMetrics)
+      .then(metrics => { if (active) setImpact(metrics) })
+      .catch(() => { if (active) setImpact(null) })
     return () => { active = false }
-  }, [isDonorMode])
-  const isLoadingDonorImpact = donorImpact === undefined
-  const dashboardStats = isDonorMode
-    ? {
-      itemsCollected: donorPagination.total,
-      itemsExchanged: donorImpact ? donorImpact.itemsExchanged + donorImpact.itemsDonated : null,
-      totalCo2SavedKg: donorImpact ? donorImpact.totalCo2SavedKg : null,
-    }
-    : stats
-  const shouldShowStatsLoading = isDonorMode ? isLoadingDonorListings || isLoadingDonorImpact : isLoadingStats
+  }, [showStats])
+  const isLoadingImpact = impact === undefined
+  const shouldShowStatsLoading = isLoadingImpact || (isDonorMode ? isLoadingDonorListings : isLoadingStats)
+  const statTiles = buildDashboardStatTiles({
+    role,
+    isLoading: shouldShowStatsLoading,
+    listedTotal: donorError ? null : donorPagination.total,
+    donorImpact: impact,
+    collectorCompleted: completedExchanges,
+    accountCompletedExchanges: impact?.completedExchanges ?? null,
+    points: userProgress ? userProgress.totalPoints : null,
+    isLoadingPoints: isLoadingProgress,
+  })
   const categoryFilterOptions = useMemo(
     () => [
       { value: 'All Items', label: 'All categories' },
@@ -156,28 +169,6 @@ export default function Dashboard() {
     ? filters.condition
     : 'All condition'
 
-  const shouldShowDonorListingQrAction = (item: DonorListingItem): boolean => {
-    if (!item.qrCode) {
-      return false
-    }
-
-    const normalizedPickupOption = item.pickupOption.toLowerCase()
-    const hasApprovedClaim =
-      item.claims.some((claim) => claim.status.toLowerCase() === 'approved') ||
-      item.claimStatus?.toLowerCase() === 'approved'
-    const isNonActive = item.status !== 'Active'
-
-    if (normalizedPickupOption === 'exchange' && hasApprovedClaim) {
-      return true
-    }
-
-    if ((normalizedPickupOption === 'donate' || normalizedPickupOption === 'donor') && isNonActive) {
-      return true
-    }
-
-    return false
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -192,40 +183,15 @@ export default function Dashboard() {
 
       {showStats ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            {
-              value: shouldShowStatsLoading ? '-' : String(dashboardStats.itemsCollected),
-              label: isDonorMode ? 'Items listed' : 'Completed collections',
-              icon: collectedItemsIcon,
-            },
-            {
-              value: shouldShowStatsLoading ? '-' : dashboardStats.itemsExchanged === null ? 'Unavailable' : String(dashboardStats.itemsExchanged),
-              label: isDonorMode ? 'Completed' : 'Completed exchanges',
-              icon: exchangeIcon,
-            },
-            {
-              value: shouldShowStatsLoading
-                ? '-'
-                : dashboardStats.totalCo2SavedKg === null ? 'Unavailable' : `${dashboardStats.totalCo2SavedKg.toFixed(1)}kg`,
-              label: 'Est. CO2e (completed)',
-              icon: sizeIcon,
-            },
-            {
-              value: shouldShowStatsLoading
-                ? '-'
-                : isLoadingProgress ? '-' : userProgress ? `${userProgress.totalPoints} pts` : 'Unavailable',
-              label: 'Earned activity points',
-              icon: rewardIcon,
-            },
-          ].map((item, index) => (
+          {statTiles.map((item, index) => (
             <div
-              key={item.label}
+              key={item.key}
               className="flex gap-5 rounded-xl bg-white p-5"
             >
               <div
                 className={`inline-flex p-4 items-center justify-center rounded-full ${statColor(index)}`}
               >
-                <img src={item.icon} alt="" aria-hidden className="h-5.2 w-5.2" />
+                <img src={statIcons[item.key]} alt="" aria-hidden className="h-5.2 w-5.2" />
               </div>
               <div>
                 <p className="text-2xl font-bold text-tc-app-secondary">{item.value}</p>
@@ -310,10 +276,9 @@ export default function Dashboard() {
 
       {isDonorMode && showStats ? (
         <>
-          <DonorEnvironmentalImpactCard />
           <section className="relative rounded-xl bg-white p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">Your Listings</h2>
+              <h2 ref={listingsHeadingRef} tabIndex={-1} className="text-lg font-semibold text-slate-900">Your Listings</h2>
               <Link
                 to="/listings"
                 className="inline-flex items-center gap-1 text-sm font-medium text-tc-auth-link hover:underline"
@@ -341,9 +306,10 @@ export default function Dashboard() {
                     onOpenDetails={setSelectedDonorListing}
                     onOpenQr={setSelectedDonorQrListing}
                     showQrAction={shouldShowDonorListingQrAction(item)}
-                    onRemove={(listingId) => {
-                      void removeListing(listingId)
-                    }}
+                    onRemove={(listingId) => removeListing(listingId)
+                      .then(() => success('Listing removed', 'The item listing has been removed successfully.'))
+                      .catch(() => error('Remove failed', 'Unable to remove listing right now.'))}
+                    restoreFocusRef={listingsHeadingRef}
                   />
                 ))
                 : null}
@@ -353,6 +319,7 @@ export default function Dashboard() {
               isOpen={Boolean(selectedDonorListing)}
               item={selectedDonorListing}
               onClose={() => setSelectedDonorListing(null)}
+              onClaimApproved={markClaimApproved}
             />
             <ItemQrCodeDialog
               isOpen={Boolean(selectedDonorQrListing)}
@@ -577,6 +544,7 @@ export default function Dashboard() {
           selectedBrowseItem
             ? {
               title: selectedBrowseItem.title,
+              description: selectedBrowseItem.description,
               image: selectedBrowseItem.image?.url,
               status: selectedBrowseItem.claimStatus ? 'Claimed' : 'Active',
               category: selectedBrowseItem.category,

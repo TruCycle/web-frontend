@@ -5,6 +5,7 @@ import {
   fetchCollectedItems,
 } from '@/features/items/api/itemsApi'
 import type { BrowseItem } from '@/features/items/types'
+import { withLoadRetry } from '@/shared/lib/api/loadRetry'
 
 interface CollectorDashboardFilters {
   readonly search: string
@@ -28,13 +29,8 @@ export function useCollectorDashboard(enabled: boolean = true, postcode?: string
   const [isLoadingStats, setIsLoadingStats] = useState(true)
   const [isClaimingItemId, setIsClaimingItemId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [stats, setStats] = useState({
-    itemsCollected: 0,
-    itemsExchanged: null as number | null,
-    totalCo2SavedKg: null as number | null,
-    rewardsEarned: 0,
-    rewardsCurrency: '£',
-  })
+  // Completed exchanges as collector; null until loaded or when the request failed.
+  const [completedExchanges, setCompletedExchanges] = useState<number | null>(null)
 
   const loadItems = useCallback(async () => {
     itemRequest.current?.abort()
@@ -78,16 +74,14 @@ export function useCollectorDashboard(enabled: boolean = true, postcode?: string
     statsRequest.current = request
     try {
       setIsLoadingStats(true)
+      setCompletedExchanges(null)
       // This endpoint is collector-scoped; /items/me/impact is donor-scoped.
-      const completed = await fetchCollectedItems({ claimStatus: 'complete', page: 1, limit: 1, signal: request.signal })
+      const completed = await withLoadRetry(
+        () => fetchCollectedItems({ claimStatus: 'complete', page: 1, limit: 1, signal: request.signal }),
+        { signal: request.signal },
+      )
       if (request.signal.aborted) return
-      setStats({
-        itemsCollected: completed.pagination.total,
-        itemsExchanged: null,
-        totalCo2SavedKg: null,
-        rewardsEarned: 0,
-        rewardsCurrency: 'PTS',
-      })
+      setCompletedExchanges(completed.pagination.total)
     } catch {
       if (request.signal.aborted) return
       setError('Unable to load your impact metrics right now.')
@@ -211,7 +205,7 @@ export function useCollectorDashboard(enabled: boolean = true, postcode?: string
     items: filteredItems,
     categories,
     conditions,
-    stats,
+    completedExchanges,
     isLoadingItems,
     isLoadingStats,
     isClaimingItemId,

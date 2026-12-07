@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { CircleAlert, QrCode } from 'lucide-react'
 import cautionIcon from '@/assets/icons/caution-icon.svg'
 import { useCollectedItems } from '@/features/collected/hooks/useCollectedItems'
+import { canConfirmCollectionManually, shouldShowCollectorQrPreview } from '@/features/items/lib/handoffQr'
 import type { CollectedItem } from '@/features/items/types'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { Button } from '@/shared/ui/button/Button'
@@ -11,6 +12,8 @@ import { ItemDetailsDialog } from '@/shared/ui/modal/ItemDetailsDialog'
 import { ItemQrCodeDialog } from '@/shared/ui/modal/ItemQrCodeDialog'
 import { QRCodeDialog } from '@/shared/ui/modal/QRCodeDialog'
 import { CollectionSuccessDialog } from '@/shared/ui/modal/CollectionSuccessDialog'
+import { ReviewDialog } from '@/features/reviews/ui/ReviewDialog'
+import { collectorReviewTarget, type ReviewTarget } from '@/features/reviews/lib/reviewTargets'
 import { PaginationControls } from '@/shared/ui/pagination/PaginationControls'
 import { Modal } from '@/shared/ui/modal/Modal'
 
@@ -47,6 +50,7 @@ export default function CollectedItemsPage() {
     nextPage,
     goToPage,
     completeCollection,
+    reload,
   } = useCollectedItems({ limit: 6 })
   const [selectedItem, setSelectedItem] = useState<CollectedItem | null>(null)
   const [selectedQrPreviewItem, setSelectedQrPreviewItem] = useState<CollectedItem | null>(null)
@@ -55,6 +59,9 @@ export default function CollectedItemsPage() {
   const [manualError, setManualError] = useState<string | null>(null)
   const [showSuccessDialog, setShowSuccessDialog] = useState(false)
   const [collectedItemName, setCollectedItemName] = useState('')
+  // The donor of the item just collected, offered from the Congratulations dialog.
+  const [justCollectedDonor, setJustCollectedDonor] = useState<ReviewTarget | null>(null)
+  const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null)
 
   const hasItems = items.length > 0
   const bannerItem = pendingCollectionItems[0] ?? null
@@ -86,6 +93,7 @@ export default function CollectedItemsPage() {
         shopId: qrItem.item.dropoffLocationId ?? undefined,
       })
       setCollectedItemName(qrItem.item.title)
+      setJustCollectedDonor(qrItem.item.ownerId ? { userId: qrItem.item.ownerId, name: qrItem.item.ownerName } : null)
       setQrItem(null)
       setShowSuccessDialog(true)
       success('Collection recorded', 'The handoff has been completed successfully.')
@@ -94,20 +102,13 @@ export default function CollectedItemsPage() {
     }
   }
 
-  const shouldShowQrPreviewAction = (item: CollectedItem): boolean => {
-    return (
-      item.claimStatus.toLowerCase() === 'approved' &&
-      item.item.pickupOption.toLowerCase() === 'donate' &&
-      Boolean(item.item.qrCode)
-    )
-  }
-
   const confirmManualCollection = async () => {
     if (!manualItem || isCollecting) return
     setManualError(null)
     try {
       await completeCollection({ itemId: manualItem.item.id })
       setCollectedItemName(manualItem.item.title)
+      setJustCollectedDonor(manualItem.item.ownerId ? { userId: manualItem.item.ownerId, name: manualItem.item.ownerName } : null)
       setManualItem(null)
       setShowSuccessDialog(true)
       success('Collection recorded', 'The handoff has been completed successfully.')
@@ -124,7 +125,7 @@ export default function CollectedItemsPage() {
         <p className="text-slate-500">Track your claimed items and complete collections.</p>
       </div>
 
-      {error ? <p className="text-sm text-rose-600">{error}</p> : null}
+      {error && hasItems ? <p className="text-sm text-rose-600">{error}</p> : null}
 
       {isLoading ? (
         <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -168,7 +169,19 @@ export default function CollectedItemsPage() {
         </div>
       ) : null}
 
-      {!isLoading && !hasItems ? (
+      {!isLoading && !hasItems && error ? (
+        <div role="alert" className="rounded-2xl bg-white p-8 text-center">
+          <h2 className="text-xl font-bold text-slate-900">Your collected items did not load</h2>
+          <p className="mx-auto mt-2 max-w-[45ch] text-sm text-slate-500">
+            This is usually brief. Your items are safe.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <Button onClick={() => void reload()}>Try again</Button>
+          </div>
+        </div>
+      ) : null}
+
+      {!isLoading && !hasItems && !error ? (
         <div className="rounded-2xl bg-white p-8 text-center">
           <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-lime-100">
             <img src={cautionIcon} alt="Caution" className="h-7 w-7" />
@@ -196,12 +209,12 @@ export default function CollectedItemsPage() {
               imageAlt={item.item.title}
               actions={
                 <>
-                  {item.claimStatus.toLowerCase() === 'approved' && item.item.pickupOption.toLowerCase() === 'exchange' ? (
+                  {canConfirmCollectionManually(item) ? (
                     <Button variant="primary" disabled={isCollecting} onClick={() => { setManualError(null); setManualItem(item) }}>
                       Confirm collection
                     </Button>
                   ) : null}
-                  {shouldShowQrPreviewAction(item) ? (
+                  {shouldShowCollectorQrPreview(item) ? (
                     <Button
                       variant="primary"
                       className="h-10 w-10 rounded-xl p-0"
@@ -210,6 +223,14 @@ export default function CollectedItemsPage() {
                       title="Open item QR code"
                     >
                       <QrCode size={22} />
+                    </Button>
+                  ) : null}
+                  {collectorReviewTarget(item) ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => setReviewTarget(collectorReviewTarget(item))}
+                    >
+                      Leave a review
                     </Button>
                   ) : null}
                   <Button
@@ -261,6 +282,16 @@ export default function CollectedItemsPage() {
         isOpen={showSuccessDialog}
         onClose={() => setShowSuccessDialog(false)}
         itemName={collectedItemName}
+        onLeaveReview={justCollectedDonor ? () => {
+          setShowSuccessDialog(false)
+          setReviewTarget(justCollectedDonor)
+        } : undefined}
+      />
+
+      <ReviewDialog
+        target={reviewTarget}
+        onClose={() => setReviewTarget(null)}
+        onSubmitted={() => success('Review sent', 'Thank you for reviewing this handoff.')}
       />
 
       <Modal

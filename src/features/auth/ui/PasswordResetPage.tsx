@@ -10,6 +10,11 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { useAuthSession } from '@/shared/context/useAuthSession'
 import { ApiError } from '@/shared/types/network'
+import {
+  RESET_PASSWORD_MIN_LENGTH,
+  resetFailureOutcome,
+  validatePasswordReset,
+} from '@/features/auth/lib/passwordReset'
 import { classNames } from '@/shared/utils/classNames'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { PasswordVisibilityIcon } from './components/PasswordVisibilityIcon'
@@ -32,7 +37,8 @@ interface ResetPasswordValues {
 const otpLength = 6
 const resetRequestMessage = 'If this email can be used to reset a password, check your inbox for a 6-digit code.'
 
-type ResetStep = 'request' | 'otp' | 'password'
+// One step after the email: the code and the new password are sent together.
+type ResetStep = 'request' | 'reset'
 
 const initialOtpValues = Array.from({ length: otpLength }, () => '')
 
@@ -50,10 +56,11 @@ export default function PasswordResetPage() {
   const [isConfirmVisible, setIsConfirmVisible] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isResending, setIsResending] = useState(false)
+  const [codeError, setCodeError] = useState<string | null>(null)
   const otpInputRefs = useRef<Array<HTMLInputElement | null>>([])
   const navigateTimeoutRef = useRef<number | null>(null)
   const { requestPasswordReset, resetPassword } = useAuthSession()
-  const { success, info, error } = useToast()
+  const { success, error } = useToast()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -65,7 +72,7 @@ export default function PasswordResetPage() {
   }, [])
 
   useEffect(() => {
-    if (resetStep !== 'otp') {
+    if (resetStep !== 'reset') {
       return
     }
 
@@ -93,6 +100,7 @@ export default function PasswordResetPage() {
 
   function onOtpChange(index: number, event: ChangeEvent<HTMLInputElement>) {
     const incomingDigits = event.currentTarget.value.replace(/\D/g, '')
+    setCodeError(null)
 
     if (!incomingDigits) {
       const nextValues = [...otpValues]
@@ -119,11 +127,6 @@ export default function PasswordResetPage() {
       focusOtpInput(lastUpdatedIndex)
     }
 
-    const wasComplete = otpValues.every((digit) => digit.length === 1)
-    const isNowComplete = nextValues.every((digit) => digit.length === 1)
-    if (!wasComplete && isNowComplete) {
-      info('Code completed', 'OTP filled. Press Continue to verify.')
-    }
   }
 
   function onOtpKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
@@ -167,6 +170,7 @@ export default function PasswordResetPage() {
     if (!pastedDigits) {
       return
     }
+    setCodeError(null)
 
     const nextValues = [...otpValues]
     for (let offset = 0; offset < pastedDigits.length; offset += 1) {
@@ -177,11 +181,6 @@ export default function PasswordResetPage() {
     const lastUpdatedIndex = Math.min(index + pastedDigits.length - 1, otpLength - 1)
     focusOtpInput(lastUpdatedIndex)
 
-    const wasComplete = otpValues.every((digit) => digit.length === 1)
-    const isNowComplete = nextValues.every((digit) => digit.length === 1)
-    if (!wasComplete && isNowComplete) {
-      info('Code completed', 'OTP filled. Press Continue to verify.')
-    }
   }
 
   async function onResendCode() {
@@ -195,6 +194,7 @@ export default function PasswordResetPage() {
     try {
       await requestPasswordReset(email.trim())
       setOtpValues(initialOtpValues)
+      setCodeError(null)
       focusOtpInput(0)
       success('Reset code requested', resetRequestMessage)
     } catch (caughtError) {
@@ -227,7 +227,7 @@ export default function PasswordResetPage() {
       setIsSubmitting(true)
       try {
         await requestPasswordReset(email.trim())
-        setResetStep('otp')
+        setResetStep('reset')
         success('Reset code requested', resetRequestMessage)
       } catch (caughtError) {
         const message =
@@ -241,27 +241,22 @@ export default function PasswordResetPage() {
       return
     }
 
-    if (resetStep === 'otp') {
-      const isOtpComplete = otpValues.every((digit) => digit.length === 1)
-      if (!isOtpComplete) {
-        error('Code incomplete', 'Enter all 6 digits before continuing.')
-        return
-      }
-      setResetStep('password')
-      return
-    }
-
-    if (passwordValues.password !== passwordValues.confirmPassword) {
-      error('Password mismatch', 'Password and confirmation must match.')
+    const check = validatePasswordReset({
+      digits: otpValues,
+      password: passwordValues.password,
+      confirmPassword: passwordValues.confirmPassword,
+    })
+    if (check.error || !check.code) {
+      error('Check your details', check.error ?? 'Enter the 6-digit code from your email.')
       return
     }
 
     setIsSubmitting(true)
+    setCodeError(null)
     try {
-      const resetOtp = otpValues.join('')
       await resetPassword({
         email: email.trim(),
-        otp: resetOtp,
+        otp: check.code,
         newPassword: passwordValues.password,
       })
       success('Password updated', 'Redirecting you now...')
@@ -272,28 +267,25 @@ export default function PasswordResetPage() {
         navigate('/login')
       }, 450)
     } catch (caughtError) {
-      const message =
-        caughtError instanceof ApiError
-          ? caughtError.message
-          : 'Could not reset password right now. Please try again.'
-      error('Reset failed', message)
-      if (caughtError instanceof ApiError && caughtError.statusCode === 401) {
-        setOtpValues(initialOtpValues)
-        setPasswordValues(initialResetPasswordValues)
-        setResetStep('otp')
-      }
+      const outcome = resetFailureOutcome(caughtError, {
+        digits: otpValues,
+        password: passwordValues.password,
+        confirmPassword: passwordValues.confirmPassword,
+      })
+      setOtpValues([...outcome.digits])
+      setPasswordValues({ password: outcome.password, confirmPassword: outcome.confirmPassword })
+      setCodeError(outcome.inlineError)
+      if (outcome.inlineError) focusOtpInput(0)
+      if (outcome.toast) error('Reset failed', outcome.toast)
       setIsSubmitting(false)
     }
   }
 
-  const formTitle =
-    resetStep === 'password' ? 'Create Your New Password' : 'Reset Your Password'
+  const formTitle = 'Reset Your Password'
   const formDescription =
     resetStep === 'request'
       ? 'Enter your registered email to proceed'
-      : resetStep === 'otp'
-        ? 'Enter the 6-digit reset code from your email.'
-        : 'Set your new password'
+      : 'Enter the 6-digit code from your email and choose a new password.'
 
   function renderStepContent() {
     if (resetStep === 'request') {
@@ -314,61 +306,62 @@ export default function PasswordResetPage() {
       )
     }
 
-    if (resetStep === 'otp') {
-      return (
-        <>
-          <label className={authFieldClassName}>
-            <span className={authLabelClassName}>OTP Code</span>
-            <div className="grid w-full max-w-lg grid-cols-6 gap-2 sm:gap-3">
-              {otpValues.map((value, index) => (
-                <input
-                  key={`otp-${index + 1}`}
-                  ref={(element) => {
-                    otpInputRefs.current[index] = element
-                  }}
-                  aria-label={`OTP digit ${index + 1}`}
-                  className="h-12 w-full min-w-0 rounded-[8px] border border-tc-auth-inputBorder text-center text-lg font-semibold text-tc-app-text outline-none transition focus:border-tc-auth-inputFocus focus:ring-4 focus:ring-tc-auth-inputFocusRing sm:h-16"
-                  inputMode="numeric"
-                  maxLength={1}
-                  onChange={(event) => onOtpChange(index, event)}
-                  onFocus={(event) => event.currentTarget.select()}
-                  onKeyDown={(event) => onOtpKeyDown(index, event)}
-                  onPaste={(event) => onOtpPaste(index, event)}
-                  pattern="[0-9]*"
-                  required
-                  type="text"
-                  value={value}
-                />
-              ))}
-            </div>
-          </label>
-
-          <p className="text-sm text-tc-auth-row">
-            Didn&apos;t receive a code?{' '}
-            <button
-              className={classNames(
-                'font-semibold text-tc-auth-link underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-auth-inputFocus',
-              )}
-              onClick={onResendCode}
-              disabled={isSubmitting || isResending}
-              type="button"
-            >
-              {isResending ? 'Requesting…' : 'Request a new code'}
-            </button>
-          </p>
-        </>
-      )
-    }
-
     return (
       <>
         <label className={authFieldClassName}>
-          <span className={authLabelClassName}>Password</span>
+          <span className={authLabelClassName}>OTP Code</span>
+          <div className="grid w-full max-w-lg grid-cols-6 gap-2 sm:gap-3">
+            {otpValues.map((value, index) => (
+              <input
+                key={`otp-${index + 1}`}
+                ref={(element) => {
+                  otpInputRefs.current[index] = element
+                }}
+                aria-label={`OTP digit ${index + 1}`}
+                aria-invalid={codeError ? true : undefined}
+                aria-describedby={codeError ? 'reset-code-error' : undefined}
+                className="h-12 w-full min-w-0 rounded-[8px] border border-tc-auth-inputBorder text-center text-lg font-semibold text-tc-app-text outline-none transition focus:border-tc-auth-inputFocus focus:ring-4 focus:ring-tc-auth-inputFocusRing sm:h-16"
+                inputMode="numeric"
+                maxLength={1}
+                onChange={(event) => onOtpChange(index, event)}
+                onFocus={(event) => event.currentTarget.select()}
+                onKeyDown={(event) => onOtpKeyDown(index, event)}
+                onPaste={(event) => onOtpPaste(index, event)}
+                pattern="[0-9]*"
+                required
+                type="text"
+                value={value}
+              />
+            ))}
+          </div>
+        </label>
+        {codeError ? (
+          <p id="reset-code-error" role="alert" className="text-sm font-medium text-rose-600">
+            {codeError}
+          </p>
+        ) : null}
+
+        <p className="text-sm text-tc-auth-row">
+          Didn&apos;t receive a code?{' '}
+          <button
+            className={classNames(
+              'font-semibold text-tc-auth-link underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-auth-inputFocus',
+            )}
+            onClick={onResendCode}
+            disabled={isSubmitting || isResending}
+            type="button"
+          >
+            {isResending ? 'Requesting…' : 'Request a new code'}
+          </button>
+        </p>
+
+        <label className={authFieldClassName}>
+          <span className={authLabelClassName}>New password</span>
           <div className="relative">
             <input
               autoComplete="new-password"
               className={classNames(authInputClassName, 'pr-11')}
-              minLength={8}
+              minLength={RESET_PASSWORD_MIN_LENGTH}
               name="password"
               onChange={(event) => onPasswordInputChange('password', event)}
               placeholder="8 characters min"
@@ -388,12 +381,12 @@ export default function PasswordResetPage() {
         </label>
 
         <label className={authFieldClassName}>
-          <span className={authLabelClassName}>Confirm Password</span>
+          <span className={authLabelClassName}>Confirm new password</span>
           <div className="relative">
             <input
               autoComplete="new-password"
               className={classNames(authInputClassName, 'pr-11')}
-              minLength={8}
+              minLength={RESET_PASSWORD_MIN_LENGTH}
               name="confirmPassword"
               onChange={(event) => onPasswordInputChange('confirmPassword', event)}
               placeholder="8 characters min"
@@ -419,11 +412,6 @@ export default function PasswordResetPage() {
     <AuthPageFrame
       formTitle={formTitle}
       formDescription={formDescription}
-      showcase={{
-        avatarSrc: '/profile-picture.jpg',
-        quote:
-          'TruCycle makes donating my unused items easy, secure, and straightforward.',
-      }}
     >
       <form className="mt-8 grid gap-4" onSubmit={onSubmit}>
         {renderStepContent()}
@@ -440,7 +428,7 @@ export default function PasswordResetPage() {
               {resetStep === 'request' ? 'Sending code...' : 'Updating...'}
             </>
           ) : (
-            resetStep === 'password' ? 'Set Password' : 'Continue'
+            resetStep === 'reset' ? 'Set Password' : 'Continue'
           )}
         </button>
       </form>

@@ -6,6 +6,7 @@ import type { AuthTokens, AuthUser, LoginPayload, RegisterPayload, ResetPassword
 import { ApiError } from '@/shared/types/network'
 import { registerSessionRecovery } from '@/shared/lib/api/client'
 import { createSessionRecovery, withSessionRetry, type RecoveryResult } from '@/shared/lib/auth/recovery'
+import { refreshStoredUser } from '@/shared/lib/auth/refreshUser'
 import { sessionRefreshAt, sessionWakeDelay } from '@/shared/lib/auth/schedule'
 import { captureStoredSession, clearSession, getSessionGeneration, getStoredAccessTokenExpiresAt,
   getStoredSession, invalidateSessionOperations, isCurrentSession, isSameSessionIdentity, isSessionStorageKey,
@@ -206,14 +207,20 @@ export function AuthSessionProvider({ children }: { readonly children: ReactNode
     }
     if (pendingSignOut.current?.done && !retryLogout.current) pendingSignOut.current = null
   }, [retire, retryServerSignOut])
+  const refreshUser = useCallback(async () => {
+    const currentUser = await refreshStoredUser(getCurrentUser)
+    if (!currentUser || !mounted.current) return
+    setState((current) => current.status === 'authenticated' && current.user?.id === currentUser.id
+      ? { user: currentUser, status: 'authenticated' } : current)
+  }, [])
   const retrySession = useCallback(async () => {
     if (retryLogout.current) await logout()
     else await validate()
   }, [logout, validate])
   const contextValue = useMemo(() => ({
     user: state.status === 'authenticated' ? state.user : null, isAuthenticated: state.status === 'authenticated',
-    isBootstrapping: state.status === 'checking', isSessionUnavailable: state.status === 'unavailable', retrySession,
+    isBootstrapping: state.status === 'checking', isSessionUnavailable: state.status === 'unavailable', retrySession, refreshUser,
     login, loginWithGoogle, register, verifyEmail, upgradeToPartner, requestPasswordReset, resetPassword, logout, signOutNotice, retryServerSignOut, canRetryServerSignOut,
-  }), [state, retrySession, login, loginWithGoogle, register, verifyEmail, upgradeToPartner, requestPasswordReset, resetPassword, logout, signOutNotice, retryServerSignOut, canRetryServerSignOut])
+  }), [state, retrySession, refreshUser, login, loginWithGoogle, register, verifyEmail, upgradeToPartner, requestPasswordReset, resetPassword, logout, signOutNotice, retryServerSignOut, canRetryServerSignOut])
   return <AuthSessionContext.Provider value={contextValue}>{children}</AuthSessionContext.Provider>
 }

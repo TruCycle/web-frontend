@@ -18,6 +18,8 @@ interface AuthSessionContextValue {
   readonly isBootstrapping: boolean
   readonly isSessionUnavailable: boolean
   retrySession: () => Promise<void>
+  /** Reloads the signed-in user (e.g. after a profile edit) without a session check screen. */
+  refreshUser: () => Promise<void>
   login: (payload: LoginPayload, options: LoginOptions) => Promise<void>
   loginWithGoogle: (idToken: string) => Promise<void>
   register: (payload: RegisterPayload) => Promise<RegistrationResult>
