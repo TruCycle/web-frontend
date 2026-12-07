@@ -9,11 +9,12 @@ import { approveDonorListingClaim } from '@/features/listings/api/listingsApi'
 import { createOrFindRoom } from '@/features/messaging/api/messagingApi'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { donorListingStatusLabel } from '@/features/listings/ui/listingStatus'
-import { listingRequestSummary, withClaimApproved } from '@/features/listings/ui/listingRequests'
+import { listingRequestSummary, requestPanelStatus, withClaimApproved } from '@/features/listings/ui/listingRequests'
 import { DONOR_EXCHANGE_ACTIVITY_POINTS, formatActivityPoints } from '@/features/gamification/activityPoints'
 import { ReviewDialog } from '@/features/reviews/ui/ReviewDialog'
 import { donorReviewTargets, type ReviewTarget } from '@/features/reviews/lib/reviewTargets'
 import { COMMUNITY_MEMBER_LABEL } from '@/shared/utils/publicName'
+import { custodyLine } from '@/shared/utils/handoffCustody'
 
 type PanelView = 'details' | 'requests' | 'approved'
 
@@ -23,7 +24,9 @@ interface CollectorRequest {
   readonly name: string
   readonly message: string
   readonly timeLabel: string
-  readonly status: 'Pending' | 'Approved'
+  readonly status: 'Pending' | 'Approved' | 'Completed'
+  /** "Collected by QA · by QR code · 6 Dec 06:26" once handed over (R3A-05). */
+  readonly custody: string | null
 }
 
 interface ListingOffcanvasProps {
@@ -98,11 +101,6 @@ function formatListedDate(value: string | null): string {
     .toUpperCase()
 }
 
-function isPendingClaimStatus(status: string): boolean {
-  const normalized = status.toLowerCase()
-  return normalized === 'pending' || normalized === 'pending_approval'
-}
-
 function isRejectedClaimStatus(status: string): boolean {
   const normalized = status.toLowerCase()
   return (
@@ -114,18 +112,22 @@ function isRejectedClaimStatus(status: string): boolean {
 }
 
 function toCollectorRequest(item: DonorListingItem, claim: ListingClaim): CollectorRequest {
-  const isPending = isPendingClaimStatus(claim.status)
+  const status = requestPanelStatus(claim.status)
+  const name = claim.collector?.name ?? COMMUNITY_MEMBER_LABEL
   return {
     id: claim.id,
     collectorId: claim.collector?.id ?? null,
-    name: claim.collector?.name ?? COMMUNITY_MEMBER_LABEL,
+    name,
     message:
       claim.message ??
       `Interested in collecting "${item.title}".`,
     timeLabel: formatRelativeTime(
       claim.createdAt ?? claim.approvedAt ?? claim.completedAt,
     ),
-    status: isPending ? 'Pending' : 'Approved',
+    status,
+    custody: status === 'Completed'
+      ? custodyLine({ who: name, method: claim.handoffMethod, completedAt: claim.completedAt })
+      : null,
   }
 }
 
@@ -172,6 +174,9 @@ function CollectorCard({
             <p className="text-base font-medium text-[#121212]">{request.name}</p>
             <p className="text-sm tracking-wide text-[#121212BF]">{request.message}</p>
             <p className="mt-1 text-[11px] tracking-wide text-[#121212BF]">{request.timeLabel}</p>
+            {request.custody ? (
+              <p className="mt-1 text-xs font-medium text-[#135E13]">{request.custody}</p>
+            ) : null}
           </div>
         </div>
         <span

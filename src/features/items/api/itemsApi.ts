@@ -1,6 +1,8 @@
+import { beginInvestorAction } from '@/shared/lib/analytics/posthogAnalytics'
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
+import { readHandoffMethod } from '@/shared/utils/handoffCustody'
 import { outwardPostcode } from '@/shared/utils/outwardPostcode'
 import { COMMUNITY_MEMBER_LABEL, publicFirstName } from '@/shared/utils/publicName'
 import { ApiError } from '@/shared/types/network'
@@ -158,6 +160,7 @@ function mapCollectedItem(value: unknown): CollectedItem | null {
     claimCreatedAt: readString(claim.claim_created_at),
     claimApprovedAt: readString(claim.claim_approved_at),
     claimCompletedAt: readString(claim.claim_completed_at),
+    claimHandoffMethod: readHandoffMethod(claim.claim_handoff_method),
     reward: readNumber(claim.reward),
     rewardCurrency: readString(claim.reward_currency),
     item: {
@@ -220,10 +223,12 @@ export async function fetchPublicItem(itemId: string, signal?: AbortSignal): Pro
 }
 
 export async function createItemClaim(itemId: string): Promise<void> {
+  const capture = beginInvestorAction()
   await apiRequest<unknown, { item_id: string }>('/claims', {
     method: 'POST',
     body: { item_id: itemId },
   })
+  capture('listing_claim_requested', { item_id: itemId })
 }
 
 export async function fetchCollectedItems(
@@ -332,6 +337,7 @@ export async function scanQrCode(payload: {
 }
 
 export async function collectItem(itemId: string, shopId?: string): Promise<void> {
+  const capture = beginInvestorAction()
   const response = await apiRequest<unknown, { shop_id?: string }>(`/items/${encodeURIComponent(itemId)}/collect`, {
     method: 'POST',
     body: shopId ? { shop_id: shopId } : {},
@@ -339,5 +345,8 @@ export async function collectItem(itemId: string, shopId?: string): Promise<void
   const data = unwrapApiData<unknown>(response)
   if (!data || typeof data !== 'object' || !('status' in data) || data.status !== 'complete') {
     throw new Error('Collection could not be confirmed')
+  }
+  if ('scan_result' in data && data.scan_result === 'completed') {
+    capture('item_rescued', { item_id: itemId, source: 'listing', category: 'category' in data && typeof data.category === 'string' ? data.category : null, weight_kg: 'weight_kg' in data && typeof data.weight_kg === 'number' && Number.isFinite(data.weight_kg) && data.weight_kg >= 0 ? data.weight_kg : null, via_shop: Boolean(shopId) })
   }
 }

@@ -4,7 +4,7 @@ import { createLoader, readSource } from './ts-module-loader.mjs'
 
 // F-02: "Leave a Review" opens a working review form; collectors and donors can review after a completed handoff.
 let requests = [], response = { data: { id: 'review-1' } }
-const load = createLoader({ '@/shared/lib/api/client': { apiRequest: async (...args) => { requests.push(args); return response } } })
+const load = createLoader({ '@/shared/lib/analytics/posthogAnalytics': { beginInvestorAction: () => () => {} }, '@/shared/lib/api/client': { apiRequest: async (...args) => { requests.push(args); return response } } })
 const reviews = () => load('src/features/reviews/api/reviewsApi.ts')
 const targets = () => load('src/features/reviews/lib/reviewTargets.ts')
 const items = () => load('src/features/items/api/itemsApi.ts')

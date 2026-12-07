@@ -1,3 +1,4 @@
+import type { HandoffMethod } from '@/shared/utils/handoffCustody'
 import type { PaginationMeta } from '@/shared/types/pagination'
 
 export type ListingStatus = 'Active' | 'Claimed' | 'Completed'
@@ -17,6 +18,8 @@ export interface ListingClaim {
   readonly createdAt: string | null
   readonly approvedAt: string | null
   readonly completedAt: string | null
+  /** How the item was handed over (R3A-05); null when the API does not say. */
+  readonly handoffMethod: HandoffMethod | null
   readonly collector: ListingCollector | null
 }
 

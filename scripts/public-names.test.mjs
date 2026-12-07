@@ -14,6 +14,7 @@ function load(relative) {
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
     exports, URLSearchParams, Error,
     require(name) {
+      if (name === '@/shared/lib/analytics/posthogAnalytics') return { beginInvestorAction: () => () => {} }
       if (name === '@/shared/lib/api/client') return { apiRequest: async () => response }
       if (!name.startsWith('@/shared/')) throw Error('Unexpected import: ' + name)
       return load('src/' + name.slice(2) + '.ts')

@@ -22,7 +22,7 @@ const termsSections = [
 
 export default function TermsPage() {
   usePageMeta({
-    title: 'Terms of Use — TruCycle',
+    title: 'Terms of use — TruCycle',
     description:
       'The core rules for using TruCycle and participating in listings, messaging, and item exchanges.',
     canonicalPath: '/terms',
@@ -31,7 +31,7 @@ export default function TermsPage() {
   return (
     <LegalPageLayout
       eyebrow="Terms"
-      title="Terms Of Use"
+      title="Terms of use"
       intro="These terms describe the core rules for using TruCycle and participating in listings, messaging, and exchanges."
       sections={termsSections}
     />
