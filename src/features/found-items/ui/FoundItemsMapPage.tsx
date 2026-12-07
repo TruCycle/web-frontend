@@ -127,7 +127,7 @@ function buildMarkerIcon(item: FoundItem, isSelected: boolean) {
   const palette = markerPalette(item.status)
   const size = isSelected ? 42 : 38
   const pointerSize = isSelected ? 12 : 10
-  const label = String(Math.max(1, Math.min(99, item.impactPoints || item.estimatedCo2eKg || 1)))
+  const label = String(Math.max(1, Math.min(99, item.impactPoints || 1)))
 
   return divIcon({
     className: '',
@@ -272,14 +272,16 @@ function SelectedItemDetails({
         <FoundItemStatusBadge status={item.status} />
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
+        {item.weightKg !== null && item.weightKg > 0 ? (
+          <div className="rounded-2xl bg-[#F3F5EE] px-3 py-2.5">
+            <p className="text-[0.62rem] font-semibold tracking-[0.01em] text-slate-400">Weight</p>
+            <p className="mt-0.5 text-[0.78rem] font-semibold tracking-[-0.01em] text-slate-950 sm:text-[0.86rem]">{item.weightKg} kg</p>
+          </div>
+        ) : null}
         <div className="rounded-2xl bg-[#F3F5EE] px-3 py-2.5">
-          <p className="text-[0.62rem] font-semibold tracking-[0.01em] text-slate-400">Weight</p>
-          <p className="mt-0.5 text-[0.78rem] font-semibold tracking-[-0.01em] text-slate-950 sm:text-[0.86rem]">{item.weightKg ?? 0} kg</p>
-        </div>
-        <div className="rounded-2xl bg-[#F3F5EE] px-3 py-2.5">
-          <p className="text-[0.62rem] font-semibold tracking-[0.01em] text-slate-400">CO2e</p>
-          <p className="mt-0.5 text-[0.78rem] font-semibold tracking-[-0.01em] text-slate-950 sm:text-[0.86rem]">{item.estimatedCo2eKg} kg</p>
+          <p className="text-[0.62rem] font-semibold tracking-[0.01em] text-slate-400">Points</p>
+          <p className="mt-0.5 text-[0.78rem] font-semibold tracking-[-0.01em] text-slate-950 sm:text-[0.86rem]">{item.impactPoints} pts</p>
         </div>
         <div className="rounded-2xl bg-[#F3F5EE] px-3 py-2.5">
           <p className="text-[0.62rem] font-semibold tracking-[0.01em] text-slate-400">Distance</p>

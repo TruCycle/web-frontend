@@ -127,7 +127,7 @@ export function referencedOrigins() {
 //
 // Limits: the scan only sees literal origins in src/, index.html and
 // vite.config.ts. Hosts built inside template strings or supplied by env vars
-// (VITE_API_BASE_URL, VITE_WS_URL, VITE_POSTHOG_HOST) and URLs returned by the
+// (VITE_API_BASE_URL, VITE_WS_URL) and URLs returned by the
 // API (cdn.trucycle.com QR codes, badge icons) are invisible to it, so they are
 // listed here by hand.
 export const expectedLoads = new Map([
@@ -144,9 +144,8 @@ export const expectedLoads = new Map([
   ['https://api.postcodes.io/postcodes', ['connect-src']],
   ['https://a.tile.openstreetmap.org/1/1/1.png', ['img-src']],
   ['https://images.unsplash.com/photo-1', ['img-src']],
-  // PostHog (env-configured host; SDK default is US).
+  // PostHog (EU host pinned in posthogAnalytics.ts).
   ['https://eu.i.posthog.com/e/', ['connect-src']],
-  ['https://us.i.posthog.com/e/', ['connect-src']],
   // GA4 (Google's CSP guidance for GA4 with Google signals).
   ['https://www.googletagmanager.com/gtag/js', ['script-src', 'img-src', 'connect-src']],
   ['https://region1.google-analytics.com/g/collect', ['img-src', 'connect-src']],
@@ -291,4 +290,15 @@ test('the Railway Caddyfile keeps SPA routing and hides private files', () => {
   const hideLines = source.match(/^\t\thide .*$/gm) ?? []
   assert.deepEqual(hideLines, ['\t\thide .git .env* _headers'], 'one hide line covering .git, .env* and _headers')
   assert.match(source, /^\t\t-Server$/m, 'drops the Server header')
+})
+
+test('the CSP allows no US PostHog host, in _headers or the Caddyfile', () => {
+  const policies = [
+    ['public/_headers', allPaths().get('content-security-policy-report-only') ?? ''],
+    ['Caddyfile', parseCaddyHeaders(read('Caddyfile')).get('content-security-policy-report-only') ?? ''],
+  ]
+  for (const [file, policy] of policies) {
+    assert.ok(policy.includes('https://eu.i.posthog.com'), `${file} allows the EU PostHog host`)
+    assert.doesNotMatch(policy, /us\.i\.posthog\.com|us-assets\.i\.posthog\.com/, `${file} allows a US PostHog host`)
+  }
 })

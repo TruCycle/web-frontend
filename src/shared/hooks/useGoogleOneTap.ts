@@ -1,9 +1,10 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthSession } from '@/shared/context/useAuthSession'
 import { env } from '@/shared/lib/config/env'
 import {
   type GoogleCredentialResponse,
+  initializeGoogleIdentity,
   loadGsiScript,
 } from '@/shared/lib/google/googleIdentity'
 import { ApiError } from '@/shared/types/network'
@@ -58,6 +59,11 @@ export function useGoogleOneTap({
     [error, loginWithGoogle, navigate, redirectTo, success],
   )
 
+  const handleCredentialRef = useRef(handleCredential)
+  useEffect(() => {
+    handleCredentialRef.current = handleCredential
+  }, [handleCredential])
+
   useEffect(() => {
     const clientId = env.googleClientId
     if (!clientId || disabled || isAuthenticated) {
@@ -76,11 +82,13 @@ export function useGoogleOneTap({
           return
         }
 
-        accountsId.initialize({
-          client_id: clientId,
-          callback: handleCredential,
-          auto_select: autoSelect,
-          cancel_on_tap_outside: cancelOnTapOutside,
+        initializeGoogleIdentity(accountsId, {
+          clientId,
+          callback: (response) => {
+            void handleCredentialRef.current(response)
+          },
+          autoSelect,
+          cancelOnTapOutside,
           context,
         })
 
@@ -120,7 +128,6 @@ export function useGoogleOneTap({
     cancelOnTapOutside,
     context,
     disabled,
-    handleCredential,
     isAuthenticated,
   ])
 }

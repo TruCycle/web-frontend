@@ -7,6 +7,7 @@ import { useToast } from '@/shared/ui/toast/useToast'
 
 import {
   type GoogleCredentialResponse,
+  initializeGoogleIdentity,
   loadGsiScript,
 } from '@/shared/lib/google/googleIdentity'
 
@@ -52,6 +53,11 @@ export function GoogleSignInButton({
     [error, loginWithGoogle, navigate, redirectTo, success],
   )
 
+  const handleCredentialRef = useRef(handleCredential)
+  useEffect(() => {
+    handleCredentialRef.current = handleCredential
+  }, [handleCredential])
+
   useEffect(() => {
     const clientId = env.googleClientId
     if (!clientId) {
@@ -68,7 +74,12 @@ export function GoogleSignInButton({
         if (!accountsId) {
           return
         }
-        accountsId.initialize({ client_id: clientId, callback: handleCredential })
+        initializeGoogleIdentity(accountsId, {
+          clientId,
+          callback: (response) => {
+            void handleCredentialRef.current(response)
+          },
+        })
         containerRef.current.replaceChildren()
         accountsId.renderButton(containerRef.current, {
           type: 'standard',
@@ -90,7 +101,7 @@ export function GoogleSignInButton({
     return () => {
       cancelled = true
     }
-  }, [handleCredential, text])
+  }, [text])
 
   if (!env.googleClientId) {
     return null
@@ -98,7 +109,7 @@ export function GoogleSignInButton({
 
   return (
     <div className="grid gap-3">
-      <div className="flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-slate-400">
+      <div className="flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-tc-auth-muted">
         <span className="h-px flex-1 bg-slate-200" />
         or
         <span className="h-px flex-1 bg-slate-200" />

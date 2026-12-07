@@ -12,13 +12,18 @@ import { captureStoredSession, clearSession, getSessionGeneration, getStoredAcce
   getStoredSession, invalidateSessionOperations, isCurrentSession, isSameSessionIdentity, isSessionStorageKey,
   SessionChangedError, storeSession, storeUser, type PersistMode, type SessionCapture } from '@/shared/lib/auth/session'
 import { AuthSessionContext } from './useAuthSession'
+import { captureInvestorEvent, setInvestorIdentity } from '@/shared/lib/analytics/posthogAnalytics'
 
 type Status = 'checking' | 'authenticated' | 'anonymous' | 'unavailable'
 interface State { user: AuthUser | null; status: Status }
-type AuthResponse = { user: AuthUser; tokens: AuthTokens }
+type AuthResponse = { user: AuthUser; tokens: AuthTokens; isNewUser?: boolean }
 
 export function AuthSessionProvider({ children }: { readonly children: ReactNode }) {
   const [state, setState] = useState<State>({ user: null, status: 'checking' })
+  useEffect(() => {
+    // Hydrate current identity only; session validation/refresh is not a login.
+    if (state.status !== 'checking') setInvestorIdentity(state.status === 'authenticated' ? state.user : null)
+  }, [state])
   const mounted = useRef(false)
   const validation = useRef<AbortController | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -123,7 +128,7 @@ export function AuthSessionProvider({ children }: { readonly children: ReactNode
     return () => { current = false; clearTimer() }
   }, [clearTimer, recover, state])
 
-  const commitSignIn = useCallback(async (operation: () => Promise<AuthResponse>, persistMode: PersistMode) => {
+  const commitSignIn = useCallback(async (operation: () => Promise<AuthResponse>, persistMode: PersistMode, method: 'email' | 'google') => {
     const generation = retire()
     retryLogout.current = false
     pendingSignOut.current = null
@@ -135,6 +140,9 @@ export function AuthSessionProvider({ children }: { readonly children: ReactNode
       if (!mounted.current || generation !== getSessionGeneration()) throw new SessionChangedError()
       storeSession({ ...next, persistMode, keepRefreshToken: Boolean(next.tokens.refreshToken) })
       setState({ user: next.user, status: 'authenticated' })
+      setInvestorIdentity(next.user)
+      if (method === 'google' && next.isNewUser === true) captureInvestorEvent('user_signed_up', { method: 'google' })
+      captureInvestorEvent('user_logged_in', { method })
     } catch (error) {
       if (mounted.current && generation === getSessionGeneration()) {
         try { setState((current) => ({ ...current, status: getStoredSession() ? 'unavailable' : 'anonymous' })) }
@@ -144,10 +152,17 @@ export function AuthSessionProvider({ children }: { readonly children: ReactNode
     }
   }, [retire])
   const login = useCallback((payload: LoginPayload, options: { rememberSession: boolean }) =>
-    commitSignIn(() => loginUser(payload), options.rememberSession ? 'local' : 'session'), [commitSignIn])
-  const loginWithGoogle = useCallback((token: string) => commitSignIn(() => loginWithGoogleApi(token), 'local'), [commitSignIn])
-  const verifyEmail = useCallback(verifyEmailToken, [])
-  const register = useCallback((payload: RegisterPayload) => registerUser(payload), [])
+    commitSignIn(() => loginUser(payload), options.rememberSession ? 'local' : 'session', 'email'), [commitSignIn])
+  const loginWithGoogle = useCallback((token: string) => commitSignIn(() => loginWithGoogleApi(token), 'local', 'google'), [commitSignIn])
+  const verifyEmail = useCallback(async (token: string) => {
+    const { activated } = await verifyEmailToken(token)
+    if (activated === true) captureInvestorEvent('email_verified', {})
+  }, [])
+  const register = useCallback(async (payload: RegisterPayload) => {
+    const result = await registerUser(payload)
+    captureInvestorEvent('user_signed_up', { method: 'email' })
+    return result
+  }, [])
   const requestPasswordReset = useCallback(requestPasswordResetApi, [])
   const resetPassword = useCallback((payload: ResetPasswordPayload) => resetPasswordApi(payload), [])
   const upgradeToPartner = useCallback(async (payload: UpgradeToPartnerPayload) => {
@@ -160,6 +175,8 @@ export function AuthSessionProvider({ children }: { readonly children: ReactNode
     if (next.tokens) storeSession({ user: next.user, tokens: next.tokens, persistMode: current.persistMode, keepRefreshToken: Boolean(next.tokens.refreshToken) })
     else storeUser(next.user, current.persistMode)
     setState({ user: next.user, status: 'authenticated' })
+    setInvestorIdentity(next.user)
+    captureInvestorEvent('partner_upgraded', { postcode_district: payload.postcode })
   }, [])
   const retryServerSignOut = useCallback(async () => {
     const pending = pendingSignOut.current
@@ -193,6 +210,8 @@ export function AuthSessionProvider({ children }: { readonly children: ReactNode
     retryLogout.current = true
     try {
       clearSession()
+      if (credential) captureInvestorEvent('user_logged_out', {})
+      setInvestorIdentity(null)
       retryLogout.current = false
       setState({ user: null, status: 'anonymous' })
     } catch { setState({ user: null, status: 'unavailable' }) }

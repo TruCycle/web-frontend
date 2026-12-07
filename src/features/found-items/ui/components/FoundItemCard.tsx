@@ -62,7 +62,6 @@ export function FoundItemCard({ item, isSelected = false, onClick }: FoundItemCa
             </div>
           ) : null}
           <FoundItemImpactMeta
-            estimatedCo2eKg={item.estimatedCo2eKg}
             impactPoints={item.impactPoints}
             compact
           />

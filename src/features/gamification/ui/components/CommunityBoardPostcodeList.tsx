@@ -21,8 +21,8 @@ export function CommunityBoardPostcodeList({
             key={entry.postcode}
             className={
               isActiveArea
-                ? 'grid grid-cols-[46px_minmax(0,1fr)_110px_82px] gap-4 rounded-2xl bg-tc-app-primary/15 px-4 py-4'
-                : 'grid grid-cols-[46px_minmax(0,1fr)_110px_82px] gap-4 rounded-2xl px-4 py-4 transition hover:bg-slate-50'
+                ? 'grid grid-cols-[46px_minmax(0,1fr)_82px] gap-4 rounded-2xl bg-tc-app-primary/15 px-4 py-4'
+                : 'grid grid-cols-[46px_minmax(0,1fr)_82px] gap-4 rounded-2xl px-4 py-4 transition hover:bg-slate-50'
             }
           >
             <div className="flex items-start pt-1">
@@ -45,13 +45,6 @@ export function CommunityBoardPostcodeList({
               <p className="mt-1 text-sm text-slate-500">
                 {entry.spots} spots · {entry.rescues} rescues · {entry.activeSpots} live
               </p>
-            </div>
-
-            <div className="text-right">
-              <p className="text-lg font-semibold text-slate-900">
-                {entry.totalCo2eKg === null ? 'Unavailable' : `${entry.totalCo2eKg} kg`}
-              </p>
-              <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Est. CO2e</p>
             </div>
 
             <div className="text-right">

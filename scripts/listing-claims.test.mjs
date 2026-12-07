@@ -4,7 +4,7 @@ import { createLoader, readSource } from './ts-module-loader.mjs'
 
 // SEC-TC-REL-08: the donor sees every request on a listing when the API sends `claims`.
 let response
-const load = createLoader({ '@/shared/lib/api/client': { apiRequest: async () => response } })
+const load = createLoader({ '@/shared/lib/analytics/posthogAnalytics': { beginInvestorAction: () => () => {} }, '@/shared/lib/api/client': { apiRequest: async () => response } })
 const api = () => load('src/features/listings/api/listingsApi.ts')
 const requests = () => load('src/features/listings/ui/listingRequests.ts')
 
