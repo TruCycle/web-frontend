@@ -4,7 +4,7 @@ import { createLoader, readSource } from './ts-module-loader.mjs'
 
 // R3A-05: donor and collector both see how and when an item was handed over.
 let response
-const load = createLoader({ '@/shared/lib/api/client': { apiRequest: async () => response } })
+const load = createLoader({ '@/shared/lib/analytics/posthogAnalytics': { beginInvestorAction: () => () => {} }, '@/shared/lib/api/client': { apiRequest: async () => response } })
 const custody = () => load('src/shared/utils/handoffCustody.ts')
 const listings = () => load('src/features/listings/api/listingsApi.ts')
 const items = () => load('src/features/items/api/itemsApi.ts')

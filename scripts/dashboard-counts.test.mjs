@@ -96,7 +96,7 @@ test('donor listing rows, browse preview, leaderboard, and found-item surfaces r
   }
 
   let response
-  const listingsApi = createLoader({ '@/shared/lib/api/client': { apiRequest: async () => response } })('src/features/listings/api/listingsApi.ts')
+  const listingsApi = createLoader({ '@/shared/lib/analytics/posthogAnalytics': { beginInvestorAction: () => () => {} }, '@/shared/lib/api/client': { apiRequest: async () => response } })('src/features/listings/api/listingsApi.ts')
   response = {
     data: {
       items: [
