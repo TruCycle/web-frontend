@@ -49,6 +49,7 @@ jobs:
       - run: npm run test:public-names
       - run: npm run test:load-retry
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:banner-focus
       - run: npm run test:item-panel-phone
       - run: npm run test:actions
       - run: npm run lint
