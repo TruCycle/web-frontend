@@ -76,7 +76,7 @@ after(async () => {
   await server?.close()
 })
 
-async function openCollected(viewport) {
+async function openCollected(viewport, { complete } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1 })
   await context.addInitScript(({ key, value }) => {
     window.localStorage.setItem(key, value)
@@ -92,6 +92,7 @@ async function openCollected(viewport) {
     const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: body }) })
     if (url.pathname === '/api/items/me/collected') return json(collected)
     if (url.pathname === '/api/auth/me') return json({ user })
+    if (url.pathname === '/api/handoff/complete' && complete) return route.fulfill(complete)
     return route.fulfill({ status: 503, contentType: 'application/json', body: '{}' })
   })
   const page = await context.newPage()
@@ -153,6 +154,77 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 412, height: 915 }
       assert.equal(await page.evaluate(() => window.__cameraRequests), 0, 'camera requested after Enter')
       assert.equal(await dialog.getByRole('textbox', { name: '6-character code' }).isVisible(), true, 'code field still shown')
       assert.equal(await dialog.getByRole('button', { name: 'Collect item' }).isDisabled(), true, 'an empty code is not submitted')
+    } finally {
+      await context.close()
+    }
+  })
+}
+
+// Review follow-up: a failed submit disables the field while it is sent, so
+// focus fell to the page. After the failure, focus must be back in the code
+// field and the failure message must stay announced (an alert, and the field's
+// description). A successful submit is unchanged.
+// Bodies match the backend handoff error envelope ({ status, code, message, data }).
+// A mistyped code is 404 NOT_FOUND; 410 EXPIRED_OR_USED is an expired or used code.
+// A 5xx carries no code: the backend's global filter sends its generic envelope.
+// Each case expects its own collector title (src/features/handoff/lib/handoffCopy.ts).
+const handoffFailure = (status, code, message) => ({ status, contentType: 'application/json', body: JSON.stringify({ status: 'error', code, message, data: null }) })
+const failures = [
+  { name: 'mistyped code', title: 'We couldn’t find this handoff', complete: handoffFailure(404, 'NOT_FOUND', 'No active handoff matches this code') },
+  { name: 'expired or used code', title: 'This code has expired or was already used', complete: handoffFailure(410, 'EXPIRED_OR_USED', 'This handoff code has expired or was already used') },
+  { name: 'server error', title: 'Something went wrong', complete: { status: 500, contentType: 'application/json', body: JSON.stringify({ status: 'error', message: 'An unexpected error occurred', data: null }) } },
+]
+
+async function submitCode(page) {
+  await page.getByRole('button', { name: 'Scan to collect' }).focus()
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Scan to collect' })
+  await dialog.waitFor({ state: 'visible' })
+  await activateByKeyboard(page, 'Type the code instead')
+  const field = dialog.getByRole('textbox', { name: '6-character code' })
+  await field.waitFor({ state: 'visible' })
+  await page.keyboard.type('ABC234')
+  await page.keyboard.press('Enter')
+  return { dialog, field }
+}
+
+const describedBy = (field) => field.evaluate((node) => (node.getAttribute('aria-describedby') ?? '')
+  .split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent?.trim() ?? '').join(' '))
+
+for (const viewport of [{ width: 390, height: 664 }, { width: 412, height: 915 }]) {
+  const size = `${viewport.width}x${viewport.height}`
+  for (const { name, title: expectedTitle, complete } of failures) {
+    test(`${size}: after a failed submit (${name}) focus returns to the code field`, async () => {
+      const { context, page } = await openCollected(viewport, { complete })
+      try {
+        const { dialog, field } = await submitCode(page)
+        const alert = dialog.getByRole('alert')
+        await alert.waitFor({ state: 'visible' })
+        // Focus moves back in an effect after the alert renders. Wait for it (up to
+        // 2 s), then let the assertions below report what is wrong if it never does.
+        await page.waitForFunction((node) => !node.disabled && node === document.activeElement, await field.elementHandle(), { timeout: 2_000 })
+          .catch((error) => { if (error.name !== 'TimeoutError') throw error })
+        const title = (await alert.locator('p').first().textContent()).trim()
+        assert.equal(title, expectedTitle, `failure title (${name})`)
+        assert.equal(await field.isEnabled(), true, 'code field enabled again')
+        assert.equal(await activeLabel(page), '6-character code', `focus after a failed submit (${name})`)
+        assert.equal(await field.evaluate((node) => node === document.activeElement), true)
+        assert.equal(await field.inputValue(), 'ABC234', 'typed code kept')
+        assert.match(await describedBy(field), new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'failure is part of the field description')
+      } finally {
+        await context.close()
+      }
+    })
+  }
+
+  test(`${size}: a successful submit still completes the handoff`, async () => {
+    const completion = { status: 'completed', item_id: itemId, claim_id: collected.items[0].claim_id, completed_at: '2026-12-07T10:00:00.000Z', method: 'code' }
+    const complete = { status: 200, contentType: 'application/json', body: JSON.stringify({ data: completion }) }
+    const { context, page } = await openCollected(viewport, { complete })
+    try {
+      const { dialog } = await submitCode(page)
+      await dialog.getByRole('textbox', { name: '6-character code' }).waitFor({ state: 'detached', timeout: 10_000 })
+      assert.equal(await dialog.getByRole('alert').count(), 0, 'no failure shown')
     } finally {
       await context.close()
     }

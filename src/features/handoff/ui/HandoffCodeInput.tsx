@@ -6,10 +6,12 @@ interface HandoffCodeInputProps {
   readonly onChange: (value: string) => void
   readonly disabled?: boolean
   readonly ref?: Ref<HTMLInputElement>
+  /** Id of a failure message to read with the field. */
+  readonly errorId?: string
 }
 
 /** One field for the 6-character code. Typing or pasting is uppercased and filtered. */
-export function HandoffCodeInput({ value, onChange, disabled = false, ref }: HandoffCodeInputProps) {
+export function HandoffCodeInput({ value, onChange, disabled = false, ref, errorId }: HandoffCodeInputProps) {
   const inputId = useId()
   const hintId = useId()
   return (
@@ -30,7 +32,7 @@ export function HandoffCodeInput({ value, onChange, disabled = false, ref }: Han
         autoCorrect="off"
         spellCheck={false}
         maxLength={HANDOFF_CODE_LENGTH * 4}
-        aria-describedby={hintId}
+        aria-describedby={errorId ? `${hintId} ${errorId}` : hintId}
         placeholder="ABC234"
         onChange={(event) => onChange(normalizeHandoffCodeInput(event.currentTarget.value))}
       />
