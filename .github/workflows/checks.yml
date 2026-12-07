@@ -54,4 +54,5 @@ jobs:
       - run: npm run test:banner-focus
       - run: npm run test:actions
       - run: npm run test:auth-showcase
+      - run: npm run test:strip-footer
       - run: npm run lint

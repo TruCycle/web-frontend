@@ -32,6 +32,7 @@
     "test:banner-focus": "node --test scripts/banner-focus.test.mjs",
     "test:actions": "node --test scripts/pinned-actions.test.mjs",
     "test:auth-showcase": "node --test scripts/auth-showcase.test.mjs",
+    "test:strip-footer": "node --test scripts/strip-pr-footer.test.mjs",
     "build:prerender": "npm run build && node scripts/prerender.mjs",
     "prerender": "node scripts/prerender.mjs",
     "lint": "eslint .",
