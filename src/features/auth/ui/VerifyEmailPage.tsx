@@ -87,16 +87,9 @@ export default function VerifyEmailPage() {
             : 'This verification link could not be completed. Enter your email below to request a fresh verification link.'
       }
       showcase={{
-        avatarLabel: 'TC',
-        quote:
-          status === 'success'
-            ? 'Your account is now ready. Welcome to TruCycle.'
-            : 'We keep email verification simple so your account stays secure from the start.',
         titlePrefix: 'Secure your',
         titleAccent: 'TruCycle account.',
         benefits: ['Trusted account access', 'Verified email ownership', 'Ready to get started'],
-        authorName: 'TruCycle Team',
-        authorRole: 'Verification support',
       }}
       footer={
         <p className={authFooterCopyClassName}>

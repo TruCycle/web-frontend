@@ -2,12 +2,14 @@ import type { PostHog } from 'posthog-js'
 import { isCurrentAuthenticationPath } from './authenticationPath'
 import { clearAnalyticsCookies } from './clearAnalyticsCookies'
 import { getTrackingConsentStatus } from './trackingConsent'
+import { guardPostHogDelivery } from './posthogDeliveryConsent'
 
 let client: PostHog | null = null
 let loading: Promise<void> | null = null
 let isEnabled = false
 let pendingPath: string | null = null
 let lastPageview: string | null = null
+let deliveryConsent: ReturnType<typeof guardPostHogDelivery> = null
 const sensitiveUrlProperties = new Set([
   '$current_url', '$referrer', '$referring_domain', '$initial_current_url',
   '$initial_referrer', '$initial_referring_domain', '$session_entry_url',
@@ -30,6 +32,7 @@ function capturePendingPageview(): void {
 
 export function syncPostHogConsent(): void {
   if (getTrackingConsentStatus() !== 'accepted') {
+    deliveryConsent?.revoke()
     isEnabled = false
     pendingPath = null
     lastPageview = null
@@ -38,14 +41,20 @@ export function syncPostHogConsent(): void {
     clearAnalyticsCookies((name) => name.startsWith('ph_'))
     const token = import.meta.env.VITE_POSTHOG_PROJECT_TOKEN?.trim()
     if (typeof window !== 'undefined' && token) {
-      try {
-        window.localStorage.removeItem(`ph_${token}_posthog`)
-        window.sessionStorage.removeItem(`ph_${token}_posthog`)
-      } catch { /* Storage may be unavailable; SDK capture remains opted out. */ }
+      // The SDK also keeps window identifiers outside its main persistence key.
+      // Keep its opt-out preference, but remove identifiers for this project.
+      for (const storageName of ['localStorage', 'sessionStorage'] as const) {
+        for (const suffix of ['posthog', 'window_id', 'primary_window_exists']) {
+          try {
+            window[storageName].removeItem(`ph_${token}_${suffix}`)
+          } catch { /* A blocked store must not prevent cleanup in the other. */ }
+        }
+      }
     }
     return
   }
   if (isCurrentAuthenticationPath()) {
+    deliveryConsent?.revoke()
     pendingPath = null
     lastPageview = null
     return
@@ -60,18 +69,26 @@ export function syncPostHogConsent(): void {
   if (!token || loading) return
   loading = import('posthog-js').then(({ default: posthog }) => {
     if (getTrackingConsentStatus() !== 'accepted' || isCurrentAuthenticationPath()) return
-    const host = import.meta.env.VITE_POSTHOG_HOST?.trim()
+    const delivery = deliveryConsent ?? guardPostHogDelivery(posthog, () =>
+      getTrackingConsentStatus() === 'accepted' && !isCurrentAuthenticationPath(),
+    )
+    // An incompatible SDK must leave optional analytics disabled.
+    if (!delivery) return
+    deliveryConsent = delivery
     posthog.init(token, {
-      ...(host ? { api_host: host } : {}), defaults: '2026-01-30',
+      // Pinned: the policy pages promise EU processing, so no env override or SDK US default.
+      api_host: 'https://eu.i.posthog.com', defaults: '2026-01-30',
       opt_out_capturing_by_default: true, opt_out_persistence_by_default: true,
       autocapture: false, capture_pageview: false, capture_pageleave: false,
       disable_session_recording: true, advanced_disable_flags: true,
       disable_external_dependency_loading: true, disable_surveys: true,
       disable_conversations: true, disable_product_tours: true,
+      // Avoid asynchronous compression between the delivery check and transport.
+      disable_compression: true,
       save_campaign_params: false, save_referrer: false,
       property_denylist: [...sensitiveUrlProperties],
-      before_send: (event) => getTrackingConsentStatus() === 'accepted' && !isCurrentAuthenticationPath()
-        ? withoutUrlProperties(event) as typeof event
+      before_send: (event) => event && getTrackingConsentStatus() === 'accepted' && !isCurrentAuthenticationPath()
+        ? delivery.allow(withoutUrlProperties(event) as typeof event)
         : null,
     })
     client = posthog

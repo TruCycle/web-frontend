@@ -68,8 +68,8 @@ export function LandingFooter() {
       <div className="mx-auto max-w-7xl">
         <div className="grid gap-12 lg:grid-cols-[310px_minmax(0,1fr)] lg:gap-[4.375rem]">
           <div className="space-y-[1.125rem]">
-            <Link className="flex items-center gap-3 no-underline" to="/">
-              <img alt="TruCycle" className="h-9 w-9 rounded-full" src={logoSrc} />
+            <Link aria-label="TruCycle home" className="flex min-h-11 items-center gap-3 no-underline" to="/">
+              <img alt="" className="h-9 w-9 rounded-full" src={logoSrc} />
               <span className="text-[1.75rem] font-normal tracking-[-0.04em] text-white">
                 TruCycle
               </span>
@@ -110,13 +110,16 @@ export function LandingFooter() {
           <div className="flex flex-col gap-4 text-sm font-medium tracking-[0.04em] text-[#E8F6EE] sm:flex-row sm:items-center sm:justify-between">
             <span>{new Date().getFullYear()} TruCycle. Free neighbour-to-neighbour handovers.</span>
             <div className="flex flex-wrap gap-5">
-              <Link className="text-[#E8F6EE] no-underline" to="/privacy">
+              <Link className="inline-flex min-h-11 min-w-11 items-center text-[#E8F6EE] no-underline" to="/privacy">
                 Privacy
               </Link>
-              <Link className="text-[#E8F6EE] no-underline" to="/terms">
+              <Link className="inline-flex min-h-11 min-w-11 items-center text-[#E8F6EE] no-underline" to="/cookies">
+                Cookies
+              </Link>
+              <Link className="inline-flex min-h-11 min-w-11 items-center text-[#E8F6EE] no-underline" to="/terms">
                 Terms
               </Link>
-              <a className="text-[#E8F6EE] no-underline" href="mailto:hello@trucycle.co.uk?subject=Accessibility">
+              <a className="inline-flex min-h-11 min-w-11 items-center text-[#E8F6EE] no-underline" href="mailto:hello@trucycle.co.uk?subject=Accessibility">
                 Email us about accessibility
               </a>
             </div>

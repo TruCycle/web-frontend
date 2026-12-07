@@ -33,6 +33,8 @@ jobs:
       - run: npm run build
       - run: npm run test:staging
       - run: npm run test:consent
+      - run: npx puppeteer browsers install chrome
+      - run: npm run test:consent:browser
       - run: npm run test:session
       - run: npm run test:socket
       - run: npm run test:messaging
@@ -50,6 +52,8 @@ jobs:
       - run: npm run test:public-names
       - run: npm run test:load-retry
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:banner-focus
       - run: npm run test:code-field-focus
       - run: npm run test:actions
+      - run: npm run test:auth-showcase
       - run: npm run lint

@@ -101,11 +101,6 @@ export default function LoginPage() {
     <AuthPageFrame
       formTitle="Login"
       formDescription="Enter the details below to login to your account"
-      showcase={{
-        avatarLabel: 'SL',
-        quote:
-          'TruCycle makes donating my unused items easy, secure, and straightforward.',
-      }}
       footer={
         <p className={authFooterCopyClassName}>
           Don&apos;t have an account?{' '}
@@ -169,7 +164,7 @@ export default function LoginPage() {
             onChange={onKeepLoggedInChange}
           />
           <Link
-            className={classNames('bg-transparent p-0 hover:underline', authInlineMetaClassName)}
+            className={classNames('inline-flex min-h-11 items-center bg-transparent p-0 hover:underline', authInlineMetaClassName)}
             to="/reset-password"
           >
             Forgot password?
