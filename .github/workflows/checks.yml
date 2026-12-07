@@ -51,5 +51,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:banner-focus
       - run: npm run test:item-panel-phone
+      - run: npm run test:partner-panel-phone
       - run: npm run test:actions
       - run: npm run lint
