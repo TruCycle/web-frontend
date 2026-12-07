@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Clock3, Flag, MapPin, Scale, Sparkles, Users } from 'lucide-react'
+import { Clock3, Flag, MapPin, Scale, Users } from 'lucide-react'
 import { Button } from '@/shared/ui/button/Button'
 import { Modal } from '@/shared/ui/modal/Modal'
 import { formatRelativeTime } from '@/shared/utils/formatRelativeTime'
@@ -112,23 +112,20 @@ function FoundItemDetailsContent({
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <StatTile
-                    label="Impact"
-                    value={`${item.estimatedCo2eKg} kg CO2e`}
-                    icon={<Sparkles size={16} />}
-                  />
-                  <StatTile
                     label="Community score"
                     value={`${item.impactPoints} pts`}
                     icon={<Users size={16} />}
                   />
-                  <StatTile
-                    label="Estimated weight"
-                    value={`${item.weightKg ?? 0} kg`}
-                    icon={<Scale size={16} />}
-                  />
+                  {item.weightKg !== null && item.weightKg > 0 ? (
+                    <StatTile
+                      label="Estimated weight"
+                      value={`${item.weightKg} kg`}
+                      icon={<Scale size={16} />}
+                    />
+                  ) : null}
                   <StatTile
                     label="Area"
-                    value={formatOutwardArea(item.location.postcode, item.location.neighborhood) || 'Unavailable'}
+                    value={formatOutwardArea(item.location.postcode, item.location.neighborhood) || 'Area not listed'}
                     icon={<MapPin size={16} />}
                   />
                 </div>

@@ -77,3 +77,35 @@ test('the dashboard rescue ticker shows no carbon figure and the FAQ does not pr
   assert.doesNotMatch(readSource('src/features/gamification/ui/components/RescueTicker.tsx'), /kg CO2e/)
   assert.doesNotMatch(readSource('src/features/support/ui/SupportFaqPage.tsx'), /CO2 saved are displayed in your dashboard/)
 })
+
+test('donor listing rows, browse preview, leaderboard, and found-item surfaces render no leftover CO2e or bare Unavailable labels', async () => {
+  const uiFiles = [
+    'src/features/gamification/ui/CommunityBoardPage.tsx',
+    'src/features/gamification/ui/components/CommunityBoardPostcodeList.tsx',
+    'src/features/found-items/ui/components/FoundItemImpactMeta.tsx',
+    'src/features/found-items/ui/components/FoundItemCard.tsx',
+    'src/features/found-items/ui/components/NearbyCard.tsx',
+    'src/features/found-items/ui/components/FoundItemDetailsPanel.tsx',
+    'src/features/found-items/ui/FoundItemsMapPage.tsx',
+    'src/features/browse/ui/PublicBrowsePage.tsx',
+  ]
+  for (const file of uiFiles) {
+    const source = readSource(file)
+    assert.doesNotMatch(source, /CO2e|CO₂e/i, file)
+    assert.doesNotMatch(source, /['"]Unavailable['"]/, file)
+  }
+
+  let response
+  const listingsApi = createLoader({ '@/shared/lib/api/client': { apiRequest: async () => response } })('src/features/listings/api/listingsApi.ts')
+  response = {
+    data: {
+      items: [
+        { id: '1', title: 'Desk', status: 'active', estimated_co2_saved_kg: 0 },
+        { id: '2', title: 'Lamp', status: 'complete', estimated_co2_saved_kg: 4.5, claim: { id: 'c1', status: 'complete' } },
+      ],
+    },
+  }
+  const listed = await listingsApi.fetchDonorListings()
+  assert.equal(listed.items[0].meta, 'Waiting for collectors')
+  assert.equal(listed.items[1].meta, 'Collection completed')
+})

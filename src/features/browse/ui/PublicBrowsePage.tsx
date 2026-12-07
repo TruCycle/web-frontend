@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Eye, Leaf, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
+import { Eye, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
 import { fetchBrowseItems } from '@/features/items/api/itemsApi'
 import type { BrowseItem } from '@/features/items/types'
 import { LandingFooter } from '@/features/home/ui/components/LandingFooter'
@@ -372,15 +372,6 @@ export default function PublicBrowsePage() {
 
               {selectedItem.description ? (
                 <p className="whitespace-pre-line break-words text-sm text-slate-700">{selectedItem.description}</p>
-              ) : null}
-
-              {selectedItem.estimatedCo2SavedKg ? (
-                <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
-                  <Leaf className="h-4 w-4 text-emerald-600" />
-                  <span>
-                    ~{selectedItem.estimatedCo2SavedKg.toFixed(1)} kg CO₂e potential reuse estimate
-                  </span>
-                </div>
               ) : null}
 
               <div className="rounded-xl border border-[#0B3322]/15 bg-[#F7FBF4] p-4 text-sm text-slate-700">
