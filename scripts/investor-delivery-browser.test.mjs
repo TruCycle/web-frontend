@@ -24,7 +24,6 @@ test('real SDK sends sanitised auth lifecycle/identity data and isolates account
     `)
     await build({root:directory,configFile:false,envDir:false,logLevel:'error',resolve:{alias:{'@':fileURLToPath(new URL('../src',import.meta.url))}},define:{
       'import.meta.env.VITE_POSTHOG_PROJECT_TOKEN':JSON.stringify('synthetic-project'),
-      'import.meta.env.VITE_POSTHOG_HOST':JSON.stringify('https://collector.example.test'),
       'import.meta.env.VITE_APP_ENV':JSON.stringify('staging'),
     },build:{outDir:join(directory,'dist'),emptyOutDir:true}})
     server=await startStaticServer({directory:join(directory,'dist')})
@@ -37,7 +36,7 @@ test('real SDK sends sanitised auth lifecycle/identity data and isolates account
     page.on('request',request=>{
       const url=new URL(request.url())
       if(url.origin===origin)return void request.continue()
-      if(url.origin==='https://collector.example.test'&&['/e/','/i/v0/e/'].includes(url.pathname)) {
+      if(url.origin==='https://eu.i.posthog.com'&&['/e/','/i/v0/e/'].includes(url.pathname)) {
         if(request.method()==='OPTIONS')return void request.respond({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'}})
         try { const data=JSON.parse(request.postData()||'null'); events.push(...(Array.isArray(data)?data:Array.isArray(data?.batch)?data.batch:[data])) } catch(error){parseErrors.push(error.message)}
         return void request.respond({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:'{"status":1}'})
