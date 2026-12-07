@@ -127,10 +127,13 @@ test('login page initializes Google Identity Services once on load and zero addi
           contentType: 'application/json',
           body: JSON.stringify({
             status: 'success',
+            message: 'OK',
             data: {
               user: qaUser,
-              access_token: 'synthetic-access-token',
-              refresh_token: 'synthetic-refresh-token',
+              tokens: {
+                accessToken: 'synthetic-access-token',
+                refreshToken: 'synthetic-refresh-token',
+              },
             },
           }),
         })
@@ -139,7 +142,7 @@ test('login page initializes Google Identity Services once on load and zero addi
         return route.fulfill({
           status: 200,
           contentType: 'application/json',
-          body: JSON.stringify({ status: 'success', data: qaUser }),
+          body: JSON.stringify({ status: 'success', message: 'OK', data: { user: qaUser } }),
         })
       }
       if (url.pathname.startsWith('/api/')) {
