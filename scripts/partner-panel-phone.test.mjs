@@ -100,9 +100,40 @@ const box = (panel) => panel.evaluate((node) => {
 })
 
 const panels = [
-  { button: 'Create New Shop', heading: 'Create New Shop' },
-  { button: 'Edit details', heading: 'Edit Shop' },
+  { button: 'Create New Shop', heading: 'Create New Shop', submit: 'Create shop' },
+  { button: 'Edit details', heading: 'Edit Shop', submit: 'Save changes' },
 ]
+
+// Scrolls every scrollable box around the last button to its end, then
+// returns the panel bottom and the part of the button left uncovered by the
+// viewport and by any box that clips it.
+const fit = (panel, submit) => panel.evaluate((node, name) => {
+  const buttons = [...node.querySelectorAll('button')].filter((element) => element.textContent?.trim() === name)
+  const button = buttons.at(-1)
+  if (!button) return { missing: true }
+  for (let element = button.parentElement; element && element !== document.documentElement; element = element.parentElement) {
+    const { overflowY } = getComputedStyle(element)
+    if (overflowY === 'auto' || overflowY === 'scroll') element.scrollTop = element.scrollHeight
+  }
+  let top = 0
+  let bottom = window.innerHeight
+  for (let element = button.parentElement; element && element !== document.body; element = element.parentElement) {
+    const { overflowY } = getComputedStyle(element)
+    if (overflowY === 'visible') continue
+    const rect = element.getBoundingClientRect()
+    top = Math.max(top, rect.top)
+    bottom = Math.min(bottom, rect.bottom)
+  }
+  const rect = button.getBoundingClientRect()
+  return {
+    panelBottom: node.getBoundingClientRect().bottom,
+    viewportHeight: window.innerHeight,
+    buttonTop: rect.top,
+    buttonBottom: rect.bottom,
+    visibleTop: top,
+    visibleBottom: bottom,
+  }
+}, submit)
 
 for (const viewport of [{ width: 390, height: 664 }, { width: 412, height: 915 }, { width: 664, height: 390 }]) {
   const size = `${viewport.width}x${viewport.height}`
@@ -137,12 +168,54 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 412, height: 915 }
   })
 }
 
-test('1280x800: the desktop panel keeps its place (720px wide, 40px from the right)', async () => {
-  const { context, panel } = await openShopPanel({ width: 1280, height: 800 }, panels[0])
-  try {
-    const rect = await box(panel)
-    assert.deepEqual({ left: rect.left, right: rect.right, width: rect.width, top: rect.top }, { left: 520, right: 1240, width: 720, top: 72 })
-  } finally {
-    await context.close()
+for (const target of panels) {
+  test(`1280x800: the desktop ${target.heading} panel keeps its place (720px wide, 40px from the right)`, async () => {
+    const { context, panel } = await openShopPanel({ width: 1280, height: 800 }, target)
+    try {
+      const rect = await box(panel)
+      assert.deepEqual({ left: rect.left, right: rect.right, width: rect.width, top: rect.top }, { left: 520, right: 1240, width: 720, top: 72 })
+    } finally {
+      await context.close()
+    }
+  })
+}
+
+// Short screens: the panel starts 72px down, so a fixed 90vh height ran past
+// the bottom of a 390px-tall screen, and with page scroll locked the last
+// button could not be reached.
+for (const viewport of [{ width: 664, height: 390 }, { width: 390, height: 664 }, { width: 412, height: 915 }, { width: 1280, height: 800 }]) {
+  const size = `${viewport.width}x${viewport.height}`
+
+  for (const target of panels) {
+    test(`${size}: the ${target.heading} panel ends on screen and its "${target.submit}" button can be scrolled fully into view`, async () => {
+      const { context, panel } = await openShopPanel(viewport, target)
+      try {
+        const result = await fit(panel, target.submit)
+        assert.ok(!result.missing, `no "${target.submit}" button in the panel at ${size}`)
+        assert.ok(result.panelBottom <= result.viewportHeight, `panel bottom is ${result.panelBottom}px, screen ${result.viewportHeight}px tall at ${size}`)
+        // Less than 1px is sub-pixel rounding of the scroll position (90vh of
+        // 915px is 823.5px), not a clipped button.
+        assert.ok(result.buttonTop > result.visibleTop - 1 && result.buttonBottom < result.visibleBottom + 1,
+          `"${target.submit}" spans ${result.buttonTop}-${result.buttonBottom}px, visible area ${result.visibleTop}-${result.visibleBottom}px at ${size}`)
+      } finally {
+        await context.close()
+      }
+    })
   }
-})
+}
+
+// The md breakpoint edge: below 768px the panel is flush right, from 768px it
+// sits 40px in from the right edge.
+for (const { viewport, right } of [{ viewport: { width: 767, height: 900 }, right: 767 }, { viewport: { width: 768, height: 900 }, right: 728 }]) {
+  const size = `${viewport.width}x${viewport.height}`
+  test(`${size}: the Create New Shop panel stays inside the screen at the md breakpoint edge`, async () => {
+    const { context, panel } = await openShopPanel(viewport, panels[0])
+    try {
+      const rect = await box(panel)
+      assert.ok(rect.left >= 0, `panel left edge is ${rect.left}px at ${size}`)
+      assert.equal(rect.right, right, `panel right edge at ${size}`)
+    } finally {
+      await context.close()
+    }
+  })
+}
