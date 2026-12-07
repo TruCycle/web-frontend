@@ -164,12 +164,16 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 412, height: 915 }
 // focus fell to the page. After the failure, focus must be back in the code
 // field and the failure message must stay announced (an alert, and the field's
 // description). A successful submit is unchanged.
+// Bodies match the backend handoff error envelope ({ status, code, message, data }).
+// A mistyped code is 404 NOT_FOUND; 410 EXPIRED_OR_USED is an expired or used code.
+const handoffFailure = (status, code, message) => ({ status, contentType: 'application/json', body: JSON.stringify({ status: 'error', code, message, data: null }) })
 const failures = [
-  { name: 'wrong code', complete: { status: 410, contentType: 'application/json', body: JSON.stringify({ statusCode: 410, code: 'HANDOFF_EXPIRED', message: 'Gone' }) } },
+  { name: 'mistyped code', complete: handoffFailure(404, 'NOT_FOUND', 'No active handoff matches this code') },
+  { name: 'expired or used code', complete: handoffFailure(410, 'EXPIRED_OR_USED', 'This handoff code has expired or was already used') },
   { name: 'server error', complete: { status: 500, contentType: 'application/json', body: JSON.stringify({ statusCode: 500, message: 'Internal' }) } },
 ]
 
-async function submitCode(page, complete) {
+async function submitCode(page) {
   await page.getByRole('button', { name: 'Scan to collect' }).focus()
   await page.keyboard.press('Enter')
   const dialog = page.getByRole('dialog', { name: 'Scan to collect' })
@@ -191,7 +195,7 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 412, height: 915 }
     test(`${size}: after a failed submit (${name}) focus returns to the code field`, async () => {
       const { context, page } = await openCollected(viewport, { complete })
       try {
-        const { dialog, field } = await submitCode(page, complete)
+        const { dialog, field } = await submitCode(page)
         const alert = dialog.getByRole('alert')
         await alert.waitFor({ state: 'visible' })
         await page.waitForTimeout(100)
@@ -213,7 +217,7 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 412, height: 915 }
     const complete = { status: 200, contentType: 'application/json', body: JSON.stringify({ data: completion }) }
     const { context, page } = await openCollected(viewport, { complete })
     try {
-      const { dialog } = await submitCode(page, complete)
+      const { dialog } = await submitCode(page)
       await dialog.getByRole('textbox', { name: '6-character code' }).waitFor({ state: 'detached', timeout: 10_000 })
       assert.equal(await dialog.getByRole('alert').count(), 0, 'no failure shown')
     } finally {
