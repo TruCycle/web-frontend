@@ -1,4 +1,4 @@
-import { ArrowUpRight, MapPin, Leaf, Award } from 'lucide-react'
+import { ArrowUpRight, MapPin, Award } from 'lucide-react'
 import type { FoundItem, FoundItemCategory } from '../../types'
 import { FoundItemStatusBadge } from './FoundItemStatusBadge'
 
@@ -69,10 +69,6 @@ export function NearbyCard({ item, onClick }: NearbyCardProps) {
 
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 text-[0.78rem]">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#E8F5DC] px-2 py-1 font-semibold text-[#3A5C12]">
-              <Leaf size={12} />
-              {item.estimatedCo2eKg.toFixed(1)} kg CO2e
-            </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF4D6] px-2 py-1 font-semibold text-[#8A6A00]">
               <Award size={12} />
               {item.impactPoints} pts

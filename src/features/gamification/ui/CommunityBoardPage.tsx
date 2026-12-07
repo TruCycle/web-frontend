@@ -94,10 +94,9 @@ export default function CommunityBoardPage() {
           </div>
 
           <div className="space-y-2">
-            <div className="grid grid-cols-[46px_minmax(0,1fr)_110px_82px] gap-4 px-4 text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-slate-400">
+            <div className="grid grid-cols-[46px_minmax(0,1fr)_82px] gap-4 px-4 text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-slate-400">
               <span>#</span>
               <span>Postcode Activity</span>
-              <span className="text-right">Est. CO2e</span>
               <span className="text-right">Score</span>
             </div>
 

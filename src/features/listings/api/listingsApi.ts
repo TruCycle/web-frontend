@@ -177,9 +177,8 @@ function mapStatus(itemStatus: string, claimStatus: string | null): ListingStatu
   return 'Active'
 }
 
-function mapMeta(item: Record<string, unknown>, claimStatus: string | null): string {
+function mapMeta(claimStatus: string | null): string {
   const normalizedClaimStatus = claimStatus?.toLowerCase()
-  const co2Saved = readNumber(item.estimated_co2_saved_kg)
 
   if (normalizedClaimStatus === 'approved') {
     return 'Claim approved, awaiting collection'
@@ -188,10 +187,7 @@ function mapMeta(item: Record<string, unknown>, claimStatus: string | null): str
     return 'Claim request pending approval'
   }
   if (normalizedClaimStatus === 'complete' || normalizedClaimStatus === 'completed') {
-    return co2Saved !== null ? `${co2Saved.toFixed(1)}kg CO2e estimate` : 'Collection completed'
-  }
-  if (co2Saved !== null) {
-    return `${co2Saved.toFixed(1)}kg CO2e potential estimate`
+    return 'Collection completed'
   }
 
   return 'Waiting for collectors'
@@ -230,7 +226,7 @@ function mapListing(value: unknown): DonorListingItem | null {
     pickupOption: readString(item.pickup_option) ?? 'exchange',
     category: readString(item.category) ?? 'Uncategorized',
     condition: readString(item.condition) ?? 'Unknown',
-    meta: mapMeta(item, claimStatus),
+    meta: mapMeta(claimStatus),
     description,
     imageUrl: readString(image?.url),
     qrCode: readString(item.qr_code),
