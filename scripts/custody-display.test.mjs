@@ -11,17 +11,36 @@ const items = () => load('src/features/items/api/itemsApi.ts')
 const requests = () => load('src/features/listings/ui/listingRequests.ts')
 
 const COMPLETED_AT = '2026-12-06T06:26:00.000Z'
-const line = (fields) => custody().custodyLine({ timeZone: 'UTC', ...fields })
+const line = (fields) => custody().custodyLine(fields)
 
-test('custody line says who, how and when, e.g. "Collected by QA · by QR code · 6 Dec 06:26"', () => {
-  assert.equal(line({ who: 'QA', method: 'qr', completedAt: COMPLETED_AT }), 'Collected by QA · by QR code · 6 Dec 06:26')
-  assert.equal(line({ who: 'QA', method: 'code', completedAt: COMPLETED_AT }), 'Collected by QA · by typed code · 6 Dec 06:26')
-  assert.equal(line({ who: 'QA', method: 'manual', completedAt: COMPLETED_AT }), 'Collected by QA · by manual confirm · 6 Dec 06:26')
-  assert.equal(line({ who: 'you', method: 'manual', completedAt: COMPLETED_AT }), 'Collected by you · by manual confirm · 6 Dec 06:26')
+test('custody line says who, how and when, e.g. "Collected by QA · by QR code · 6 Dec 06:26 GMT"', () => {
+  assert.equal(line({ who: 'QA', method: 'qr', completedAt: COMPLETED_AT }), 'Collected by QA · by QR code · 6 Dec 06:26 GMT')
+  assert.equal(line({ who: 'QA', method: 'code', completedAt: COMPLETED_AT }), 'Collected by QA · by typed code · 6 Dec 06:26 GMT')
+  assert.equal(line({ who: 'QA', method: 'manual', completedAt: COMPLETED_AT }), 'Collected by QA · by manual confirm · 6 Dec 06:26 GMT')
+  assert.equal(line({ who: 'you', method: 'manual', completedAt: COMPLETED_AT }), 'Collected by you · by manual confirm · 6 Dec 06:26 GMT')
+})
+
+// Custody times are UK time with the zone named (GMT in winter, BST in summer),
+// whatever zone the viewer is in. test:custody runs with TZ=America/New_York.
+test('the suite runs in a non-UK time zone, so the UK-time cases below mean something', () => {
+  assert.equal(Intl.DateTimeFormat().resolvedOptions().timeZone, 'America/New_York')
+})
+
+test('custody times are UK time with the zone named, for a viewer in New York', () => {
+  const at = (completedAt) => custody().custodyLine({ who: 'QA', method: null, completedAt })
+  assert.equal(at('2026-12-06T06:26:00.000Z'), 'Collected by QA · 6 Dec 06:26 GMT')
+  assert.equal(at('2026-07-15T13:05:00.000Z'), 'Collected by QA · 15 Jul 14:05 BST')
+})
+
+test('custody times near midnight show the UK date, not the viewer\'s date', () => {
+  const at = (completedAt) => custody().custodyLine({ who: 'QA', method: null, completedAt })
+  // New York is still on 14 Jul (19:30) and 6 Dec (22:30).
+  assert.equal(at('2026-07-14T23:30:00.000Z'), 'Collected by QA · 15 Jul 00:30 BST')
+  assert.equal(at('2026-12-07T03:30:00.000Z'), 'Collected by QA · 7 Dec 03:30 GMT')
 })
 
 test('custody line hides the method when the API does not send one, and the time when it is unusable', () => {
-  assert.equal(line({ who: 'QA', method: null, completedAt: COMPLETED_AT }), 'Collected by QA · 6 Dec 06:26')
+  assert.equal(line({ who: 'QA', method: null, completedAt: COMPLETED_AT }), 'Collected by QA · 6 Dec 06:26 GMT')
   assert.equal(line({ who: 'QA', method: 'qr', completedAt: null }), 'Collected by QA · by QR code')
   assert.equal(line({ who: 'QA', method: 'qr', completedAt: 'not a date' }), 'Collected by QA · by QR code')
   assert.equal(custody().readHandoffMethod('teleport'), null)

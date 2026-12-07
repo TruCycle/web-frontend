@@ -17,16 +17,20 @@ export function readHandoffMethod(value: unknown): HandoffMethod | null {
   return Object.hasOwn(METHOD_LABELS, normalized) ? (normalized as HandoffMethod) : null
 }
 
-/** "6 Dec 06:26" in the viewer's time zone (or `timeZone`), or null for a missing or bad time. */
-export function formatHandoffTime(value: string | null | undefined, timeZone?: string): string | null {
+/** Custody times are always shown in UK time, whatever the viewer's own zone. */
+const UK_TIME_ZONE = 'Europe/London'
+
+/** "6 Dec 06:26 GMT" (or "BST" in summer) in UK time, or null for a missing or bad time. */
+export function formatHandoffTime(value: string | null | undefined): string | null {
   if (!value) return null
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return null
   const parts = new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone,
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    timeZone: UK_TIME_ZONE, timeZoneName: 'short',
   }).formatToParts(date)
   const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? ''
-  return `${part('day')} ${part('month')} ${part('hour')}:${part('minute')}`
+  return `${part('day')} ${part('month')} ${part('hour')}:${part('minute')} ${part('timeZoneName')}`
 }
 
 interface CustodyLineInput {
@@ -34,14 +38,13 @@ interface CustodyLineInput {
   readonly who: string
   readonly method: HandoffMethod | null
   readonly completedAt: string | null
-  readonly timeZone?: string
 }
 
-/** "Collected by QA · by QR code · 6 Dec 06:26"; the method and time are left out when unknown. */
-export function custodyLine({ who, method, completedAt, timeZone }: CustodyLineInput): string {
+/** "Collected by QA · by QR code · 6 Dec 06:26 GMT"; the method and time are left out when unknown. */
+export function custodyLine({ who, method, completedAt }: CustodyLineInput): string {
   const parts = [`Collected by ${who}`]
   if (method) parts.push(METHOD_LABELS[method])
-  const time = formatHandoffTime(completedAt, timeZone)
+  const time = formatHandoffTime(completedAt)
   if (time) parts.push(time)
   return parts.join(' · ')
 }
