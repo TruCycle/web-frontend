@@ -76,6 +76,9 @@ export interface PartnerQrScanResult {
 }
 
 export interface PartnerQrActionResult {
+  readonly transitioned: boolean
+  readonly category: string | null
+  readonly weightKg: number | null
   readonly scanType: string | null
   readonly scanResult: string | null
   readonly itemStatus: string | null

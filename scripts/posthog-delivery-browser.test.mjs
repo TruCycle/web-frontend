@@ -25,6 +25,7 @@ test('real SDK drops pending batches and retries after consent withdrawal', { ti
     `)
     await build({
       root: directory, configFile: false, envDir: false, logLevel: 'error',
+      resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } },
       define: {
         'import.meta.env.VITE_POSTHOG_PROJECT_TOKEN': JSON.stringify('synthetic-project'),
       },

@@ -1,6 +1,8 @@
+import { beginInvestorAction } from '@/shared/lib/analytics/posthogAnalytics'
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
 import { clampLimit, toQueryString } from '@/shared/lib/api/query'
+import { readHandoffMethod } from '@/shared/utils/handoffCustody'
 import { publicFirstName } from '@/shared/utils/publicName'
 import type {
   DonorListingItem,
@@ -81,6 +83,7 @@ function mapClaim(value: unknown): ListingClaim | null {
     createdAt: readString(claim.created_at) ?? readString(claim.claim_created_at),
     approvedAt: readString(claim.approved_at) ?? readString(claim.claim_approved_at),
     completedAt: readString(claim.completed_at) ?? readString(claim.claim_completed_at),
+    handoffMethod: readHandoffMethod(claim.handoff_method ?? claim.claim_handoff_method),
     collector:
       mapCollector(claim.collector) ??
       mapCollector(claim.requester) ??
@@ -177,9 +180,8 @@ function mapStatus(itemStatus: string, claimStatus: string | null): ListingStatu
   return 'Active'
 }
 
-function mapMeta(item: Record<string, unknown>, claimStatus: string | null): string {
+function mapMeta(claimStatus: string | null): string {
   const normalizedClaimStatus = claimStatus?.toLowerCase()
-  const co2Saved = readNumber(item.estimated_co2_saved_kg)
 
   if (normalizedClaimStatus === 'approved') {
     return 'Claim approved, awaiting collection'
@@ -188,10 +190,7 @@ function mapMeta(item: Record<string, unknown>, claimStatus: string | null): str
     return 'Claim request pending approval'
   }
   if (normalizedClaimStatus === 'complete' || normalizedClaimStatus === 'completed') {
-    return co2Saved !== null ? `${co2Saved.toFixed(1)}kg CO2e estimate` : 'Collection completed'
-  }
-  if (co2Saved !== null) {
-    return `${co2Saved.toFixed(1)}kg CO2e potential estimate`
+    return 'Collection completed'
   }
 
   return 'Waiting for collectors'
@@ -230,7 +229,7 @@ function mapListing(value: unknown): DonorListingItem | null {
     pickupOption: readString(item.pickup_option) ?? 'exchange',
     category: readString(item.category) ?? 'Uncategorized',
     condition: readString(item.condition) ?? 'Unknown',
-    meta: mapMeta(item, claimStatus),
+    meta: mapMeta(claimStatus),
     description,
     imageUrl: readString(image?.url),
     qrCode: readString(item.qr_code),
@@ -299,7 +298,9 @@ export async function removeDonorListing(listingId: string): Promise<void> {
 }
 
 export async function approveDonorListingClaim(claimId: string): Promise<void> {
+  const capture = beginInvestorAction()
   await apiRequest<void>(`/claims/${claimId}/approve`, {
     method: 'PATCH',
   })
+  capture('listing_claim_approved', { claim_id: claimId })
 }

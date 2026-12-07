@@ -503,7 +503,7 @@ export default function PostFoundItemPage() {
 
     try {
       setIsSubmitting(true)
-      const item = await createFoundItem(payload, actor)
+      const item = await createFoundItem(payload, actor, { aiSuggestedCategory: smartHint?.category ?? null })
       setCreatedItem(item)
       setStep('success')
       success('Spot posted', `${item.title} is now live on the board.`)

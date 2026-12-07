@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -32,9 +32,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run test:staging
+      - run: npm run test:vision
       - run: npm run test:consent
       - run: npx puppeteer browsers install chrome
       - run: npm run test:consent:browser
+      - run: npm run test:investor-events
+      - run: npm run test:investor:browser
       - run: npm run test:session
       - run: npm run test:socket
       - run: npm run test:messaging
@@ -51,9 +54,15 @@ jobs:
       - run: npm run test:approval-refresh
       - run: npm run test:public-names
       - run: npm run test:load-retry
+      - run: npm run test:custody
       - run: npx playwright install --with-deps chromium
       - run: npm run test:banner-focus
+      - run: npm run test:item-panel-phone
+      - run: npm run test:partner-panel-phone
+      - run: npm run test:list-item-labels
+      - run: npm run test:google-signin
       - run: npm run test:code-field-focus
       - run: npm run test:actions
       - run: npm run test:auth-showcase
+      - run: npm run test:strip-footer
       - run: npm run lint

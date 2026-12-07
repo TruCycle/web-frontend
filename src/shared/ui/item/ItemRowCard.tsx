@@ -6,6 +6,8 @@ type ItemStatusTone = 'active' | 'claimed' | 'collected' | 'neutral'
 interface ItemRowCardProps {
   readonly title: string
   readonly subtitle: string
+  /** Optional second line under the subtitle, e.g. how and when an item was handed over. */
+  readonly detail?: string | null
   readonly statusLabel: string
   readonly statusTone?: ItemStatusTone
   readonly imageUrl: string | null
@@ -30,6 +32,7 @@ function statusClasses(statusTone: ItemStatusTone): string {
 export function ItemRowCard({
   title,
   subtitle,
+  detail,
   statusLabel,
   statusTone = 'neutral',
   imageUrl,
@@ -66,6 +69,7 @@ export function ItemRowCard({
             </span>
           </div>
           <p className="mt-2 truncate text-sm text-[#12121299]">{subtitle}</p>
+          {detail ? <p className="mt-1 text-sm text-[#135E13]">{detail}</p> : null}
         </div>
       </div>
 

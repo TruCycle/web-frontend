@@ -5,6 +5,7 @@ import cautionIcon from '@/assets/icons/caution-icon.svg'
 import { useCollectedItems } from '@/features/collected/hooks/useCollectedItems'
 import { canConfirmCollectionManually, shouldShowCollectorQrPreview } from '@/features/items/lib/handoffQr'
 import type { CollectedItem } from '@/features/items/types'
+import { custodyLine } from '@/shared/utils/handoffCustody'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { Button } from '@/shared/ui/button/Button'
 import { ItemRowCard } from '@/shared/ui/item/ItemRowCard'
@@ -209,6 +210,9 @@ export default function CollectedItemsPage() {
               key={item.claimId}
               title={item.item.title}
               subtitle={`${item.item.category} - From ${item.item.ownerName}`}
+              detail={statusTone(item.claimStatus) === 'collected'
+                ? custodyLine({ who: 'you', method: item.claimHandoffMethod, completedAt: item.claimCompletedAt })
+                : null}
               statusLabel={statusLabel(item.claimStatus)}
               statusTone={statusTone(item.claimStatus)}
               imageUrl={item.item.image?.url ?? null}

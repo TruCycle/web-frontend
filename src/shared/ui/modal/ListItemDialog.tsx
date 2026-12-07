@@ -839,8 +839,9 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Item Name</label>
+            <label htmlFor="list-item-name" className="text-sm font-semibold text-slate-700">Item Name</label>
             <input
+              id="list-item-name"
               type="text"
               className={inputClassName}
               placeholder="e.g., iPhone 12Pro - 128GB"
@@ -872,8 +873,9 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">Description (optional)</label>
+            <label htmlFor="list-item-description" className="text-sm font-semibold text-slate-700">Description (optional)</label>
             <textarea
+              id="list-item-description"
               className="min-h-24 w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-lime-400 focus:ring-4 focus:ring-lime-100"
               placeholder="Describe the item's condition, accessories included, etc..."
               value={itemDescription}
@@ -923,8 +925,9 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
 
           {locationType === 'address' ? (
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <label className="text-sm font-semibold text-slate-700">Pickup Address Line</label>
+              <label htmlFor="list-item-address" className="text-sm font-semibold text-slate-700">Pickup Address Line</label>
               <input
+                id="list-item-address"
                 type="text"
                 className={inputClassName}
                 placeholder="e.g., 50 Abbey Road"
