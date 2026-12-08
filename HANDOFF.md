@@ -34,7 +34,7 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 **State:** `main` at `e00e1c3` (merge of FE#30). Production is healthy. Flags on: `HANDOFF_V2_ENABLED`, `REQUEST_RATE_LIMITS` (backend); `VITE_HANDOFF_V2` (frontend).
 
-**Open PRs (last checked 7 Dec; confirm on GitHub):** FE#48 (consent in memory; needs conflict fix, review and owner sign-off), FE#56, FE#28 (Vision Worker limit).
+**Open PRs (checked 8 Dec 17:20):** none. FE#48 (consent analytics) and FE#60 (footer strip) were merged on 7 Dec.
 
 **Blockers:** none for the redesign. End-to-end handoff on production needs two real accounts (silo Q).
 
@@ -44,7 +44,6 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 3. Silo A after-release tasks: alert destination, expiry sweep schedule, regenerate stored QR images, point staging at `main`.
 
 **Waiting on the owner:**
-- Open the frontend footer-strip PR (branch `silo-f/strip-pr-footer`).
 - Watch refused sign-ins (429) and account lockouts for 48 hours.
 - Sign-off for each redesign slice from its screenshots.
 
