@@ -265,7 +265,7 @@ export function CameraCapture({
 
   if (variant === 'immersive') {
     return (
-      <div className="relative min-h-[100dvh] overflow-hidden bg-[#081008] px-4 pb-10 pt-4 text-white">
+      <div className="relative min-h-[100dvh] overflow-hidden bg-tc-brand-ink px-4 pb-10 pt-4 text-white">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(139,221,100,0.12),transparent_46%)]" />
 
         <div className="relative z-10 flex items-center justify-between">
@@ -459,7 +459,7 @@ export function CameraCapture({
             </div>
           </div>
 
-          {isBusy ? <p className="text-sm text-slate-500">Uploading image...</p> : null}
+          {isBusy ? <p className="text-sm text-tc-brand-onDeep">Uploading image...</p> : null}
         </>
       )}
 

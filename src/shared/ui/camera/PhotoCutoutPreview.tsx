@@ -79,18 +79,18 @@ export function PhotoCutoutPreview({ originalUrl, selectedUrl, onChange, disable
     <div className="space-y-2">
       {status === 'loading' || status === 'ready' ? (
         <img key={attempt} crossOrigin="anonymous" src={cutoutUrl} alt="Item with the background removed"
-          hidden={status !== 'ready'} className="max-h-56 w-full rounded-xl bg-slate-100 object-contain"
+          hidden={status !== 'ready'} className="max-h-56 w-full rounded-xl bg-tc-brand-soft object-contain"
           onLoad={(event) => {
             if (hasUsableCutout(event.currentTarget)) setStatus('ready')
             else keepOriginal('rejected')
           }} onError={() => keepOriginal('unavailable')} />
       ) : null}
-      {status === 'loading' ? <p role="status" className="text-sm text-slate-600">Preparing cutout…</p> : null}
+      {status === 'loading' ? <p role="status" className="text-sm text-tc-brand-body">Preparing cutout…</p> : null}
       {status === 'unavailable' ? (
-        <p role="status" className="text-sm text-slate-600">The cutout may still be processing. Retry the preview or continue with the original.</p>
+        <p role="status" className="text-sm text-tc-brand-body">The cutout may still be processing. Retry the preview or continue with the original.</p>
       ) : null}
       {status === 'rejected' ? (
-        <p role="status" className="text-sm text-slate-600">Background removal did not produce a usable cutout. The original photo will be used.</p>
+        <p role="status" className="text-sm text-tc-brand-body">Background removal did not produce a usable cutout. The original photo will be used.</p>
       ) : null}
       <div className="flex flex-wrap gap-2">
         {status === 'idle' || status === 'unavailable' ? (
