@@ -144,7 +144,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 index % 2 === 0 ? 'rotate-0' : 'rotate-0',
                 resolvedTone === 'success' && 'border-tc-brand-deepLine text-tc-brand-mint',
                 resolvedTone === 'warning' && 'border-tc-brand-deepLine text-tc-shell-notify',
-                resolvedTone === 'danger' && 'border-red-400 text-red-400',
+                resolvedTone === 'danger' && 'border-tc-shell-danger text-tc-shell-danger',
                 resolvedTone === 'info' && 'border-tc-brand-deepLine text-tc-brand-onDeep',
               )}
             >
