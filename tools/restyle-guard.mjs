@@ -72,8 +72,25 @@ const show = (ref, file) => {
   }
 }
 
-// `variant` picks one of a shared part's looks (for example Button), so it counts as styling.
-const STYLE_NAME = /(^class$|^cls$|class(name)?s?$|classes$|^variant$)/i
+const STYLE_NAME = /(^class$|^cls$|class(name)?s?$|classes$)/i
+// On <Button>, `variant` only picks one of its looks, so it counts as styling
+// there. Other parts (for example CameraCapture and LoadingState) render
+// different markup per variant, so there it is compared as code.
+const STYLE_VARIANT_TAGS = new Set(['Button'])
+const isStyleVariant = (attribute, file) => {
+  if (attribute.name.getText(file) !== 'variant') return false
+  const element = attribute.parent?.parent
+  return Boolean(element && 'tagName' in element && STYLE_VARIANT_TAGS.has(element.tagName.getText(file)))
+}
+// Calls that only join class strings. A string passed to any other call is code.
+const CLASS_JOINERS = /^(classNames|cn|clsx|twMerge|cva)$/
+const EQUALITY = new Set([
+  ts.SyntaxKind.EqualsEqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+  ts.SyntaxKind.EqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsToken,
+  ts.SyntaxKind.InKeyword,
+])
 // Some files keep class strings under other names (for example `tierColor`).
 // tools/restyle-guard.styles.json lists those names per file, so that they
 // count as styling in that file only.
@@ -87,10 +104,27 @@ function normalise(source, fileName) {
   currentExtra = new Set(extraStyleNames[fileName] ?? [])
   const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const edits = []
+  // A string inside a styling expression still decides behaviour when it is
+  // compared (`status === 'active'`), is a case label, an index, the target of
+  // a method call (`['a', 'b'].includes(x)`), or an argument to a call that is
+  // not a class joiner. Those strings are kept and compared as code.
+  const decidesBehaviour = (child, root) => {
+    for (let prev = child, a = child.parent; a && prev !== root; prev = a, a = a.parent) {
+      if (ts.isBinaryExpression(a) && EQUALITY.has(a.operatorToken.kind)) return true
+      if (ts.isCaseClause(a) && prev === a.expression) return true
+      if (ts.isElementAccessExpression(a) && prev === a.argumentExpression) return true
+      if (ts.isPropertyAccessExpression(a) && prev === a.expression) return true
+      if (ts.isCallExpression(a) && prev === a.expression) return true
+      if (ts.isCallExpression(a) && a.arguments.includes(prev) && !CLASS_JOINERS.test(a.expression.getText(file))) return true
+    }
+    return false
+  }
   const blank = (node) => {
-    // Blank every string and template chunk inside a styling expression.
+    // Blank every string and template chunk inside a styling expression,
+    // except strings that decide behaviour (see above).
     const visit = (child) => {
       if (ts.isStringLiteral(child) || ts.isNoSubstitutionTemplateLiteral(child)) {
+        if (decidesBehaviour(child, node)) return
         edits.push([child.getStart(file), child.getEnd(), "''"])
         return
       }
@@ -112,7 +146,7 @@ function normalise(source, fileName) {
     // adding one to an element that had none still counts as styling only.
     // Any other value keeps its code and has only its strings blanked, so a
     // condition or call inside it is still compared.
-    if (ts.isJsxAttribute(node) && isStyleName(node.name.getText(file))) {
+    if (ts.isJsxAttribute(node) && (isStyleName(node.name.getText(file)) || isStyleVariant(node, file))) {
       const init = node.initializer
       const value = init && ts.isJsxExpression(init) ? init.expression : init
       const plain = !value || ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)
