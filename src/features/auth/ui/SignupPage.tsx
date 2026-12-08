@@ -5,6 +5,7 @@ import type { VerificationDeliveryStatus } from '@/features/auth/types'
 import { resendVerificationEmail } from '@/features/auth/api/authApi'
 import { useAuthSession } from '@/shared/context/useAuthSession'
 import { useGoogleOneTap } from '@/shared/hooks/useGoogleOneTap'
+import { withPendingHandoff } from '@/features/handoff/lib/handoffReturn'
 import { ApiError } from '@/shared/types/network'
 import { useToast } from '@/shared/ui/toast/useToast'
 import { classNames } from '@/shared/utils/classNames'
@@ -51,7 +52,8 @@ export default function SignupPage({
   className,
   onSubmitSuccess,
 }: SignupPageProps) {
-  useGoogleOneTap({ redirectTo: '/dashboard', context: 'signup' })
+  const redirectTo = withPendingHandoff('/dashboard')
+  useGoogleOneTap({ redirectTo, context: 'signup' })
   const [formValues, setFormValues] = useState(initialFormValues)
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const [isRegistering, setIsRegistering] = useState(false)
@@ -302,7 +304,7 @@ export default function SignupPage({
             )}
           </button>
 
-          <GoogleSignInButton redirectTo="/dashboard" text="signup_with" />
+          <GoogleSignInButton redirectTo={redirectTo} text="signup_with" />
         </form>
       )}
     </AuthPageFrame>

@@ -44,6 +44,7 @@ jobs:
       - run: npm run test:seo
       - run: npm run test:shops
       - run: npm run test:location
+      - run: npm run test:handoff
       - run: npm run test:release2
       - run: npm run test:release4
       - run: npm run test:headers
@@ -60,6 +61,7 @@ jobs:
       - run: npm run test:partner-panel-phone
       - run: npm run test:list-item-labels
       - run: npm run test:google-signin
+      - run: npm run test:code-field-focus
       - run: npm run test:actions
       - run: npm run test:auth-showcase
       - run: npm run test:strip-footer

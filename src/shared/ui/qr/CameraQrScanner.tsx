@@ -16,10 +16,14 @@ declare global {
   }
 }
 
+export type CameraQrStatus = 'starting' | 'scanning' | 'detected' | 'denied' | 'no-camera' | 'unavailable' | 'error'
+
 interface CameraQrScannerProps {
   readonly isActive?: boolean
   readonly onDetected: (payload: string) => void
   readonly onError?: (message: string) => void
+  /** Optional typed camera state, for callers that show their own copy per state. */
+  readonly onStatusChange?: (status: CameraQrStatus) => void
   readonly className?: string
 }
 
@@ -41,6 +45,7 @@ function CameraQrScannerSession({
   isActive = true,
   onDetected,
   onError,
+  onStatusChange,
   className,
 }: CameraQrScannerProps) {
   const [isLive, setIsLive] = useState(false)
@@ -60,6 +65,7 @@ function CameraQrScannerSession({
   const barcodeDetector = useMemo(() => getBarcodeDetectorConstructor(), [])
   const notifyDetected = useEffectEvent(onDetected)
   const notifyError = useEffectEvent((message: string) => onError?.(message))
+  const notifyStatus = useEffectEvent((status: CameraQrStatus) => onStatusChange?.(status))
 
   const stopScanner = useCallback(() => {
     generationRef.current += 1
@@ -126,12 +132,14 @@ function CameraQrScannerSession({
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       const message = 'Camera access is not available in this browser.'
       notifyError(message)
+      notifyStatus('no-camera')
       return
     }
 
     isRunningRef.current = true
     const generation = ++generationRef.current
     hasScanErrorRef.current = false
+    notifyStatus('starting')
 
     void navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'environment' },
@@ -157,6 +165,7 @@ function CameraQrScannerSession({
 
       setIsLive(true)
       setStatusMessage(null)
+      notifyStatus('scanning')
 
       const detector = barcodeDetector
         ? new barcodeDetector({ formats: ['qr_code'] })
@@ -194,6 +203,7 @@ function CameraQrScannerSession({
         if (nextPayload) {
           setIsLive(false)
           setStatusMessage(null)
+          notifyStatus('detected')
           notifyDetected(nextPayload)
           stopScanner()
           return
@@ -233,6 +243,13 @@ function CameraQrScannerSession({
               ? 'Camera is currently unavailable. Close other camera apps and retry.'
               : 'Unable to start camera right now. Please try again.'
       notifyError(message)
+      notifyStatus(
+        errorName === 'NotAllowedError' || errorName === 'SecurityError'
+          ? 'denied'
+          : errorName === 'NotFoundError' || errorName === 'DevicesNotFoundError' || errorName === 'OverconstrainedError'
+            ? 'no-camera'
+            : errorName === 'NotReadableError' || errorName === 'TrackStartError' ? 'unavailable' : 'error',
+      )
       setIsLive(false)
       setStatusMessage(message)
       stopScanner()

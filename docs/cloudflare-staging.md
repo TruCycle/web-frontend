@@ -31,6 +31,8 @@ To enable listing photo uploads, verify a separate Cloudinary product environmen
 
 ## Mandatory account steps before deployment
 
+Handoff v2 (the D1 QR/code handoff) is off in staging builds. To turn it on for a staging test, set `STAGING_HANDOFF_V2=true` in the staging Worker's **build** variables, and set `HANDOFF_V2_ENABLED=true` (with `HANDOFF_TOKEN_SECRET`) on the staging API. Any other value, or an inherited `VITE_HANDOFF_V2`, leaves it off.
+
 PostHog can be turned on independently for an isolated EU staging project. Set `STAGING_POSTHOG_PROJECT_TOKEN` to that project's browser token and `STAGING_POSTHOG_ISOLATION_CONFIRMED=isolated-staging-only` in the staging Worker's build variables. The build uses `https://eu.i.posthog.com` for ingestion. With no explicit staging token, PostHog remains disabled. After deployment, verify in a fresh browser that events begin only after acceptance, that auth routes emit no events, and that withdrawal stops capture. Check arrival in the staging project and inspect payload field names without retaining user data.
 
 1. Confirm the intended Cloudflare account and separate staging Worker identity. Do not bind this scaffold to `trucycle.co.uk`, `www.trucycle.co.uk`, the production API or the existing image-recognition Worker.
