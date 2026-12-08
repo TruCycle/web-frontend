@@ -116,7 +116,8 @@ export default {
             accent: sharedColors.accentGreen,
             accentHover: brand.mintHover,
             notify: '#FF9C2D',
-            danger: brand.danger,
+            // Errors on the charcoal shell (toasts): a light red, 6.0:1 on #232323.
+            danger: dangerScale[300],
             roleText: brand.onDeep,
             roleActiveText: brand.onMint,
             dashboardBg: brand.haze,

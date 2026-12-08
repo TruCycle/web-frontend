@@ -459,7 +459,7 @@ export function CameraCapture({
             </div>
           </div>
 
-          {isBusy ? <p className="text-sm text-slate-500">Uploading image...</p> : null}
+          {isBusy ? <p className="text-sm text-tc-brand-onDeep">Uploading image...</p> : null}
         </>
       )}
 
