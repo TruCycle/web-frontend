@@ -83,7 +83,10 @@ const isStyleVariant = (attribute, file) => {
   return Boolean(element && 'tagName' in element && STYLE_VARIANT_TAGS.has(element.tagName.getText(file)))
 }
 // Calls that only join class strings. A string passed to any other call is code.
-const CLASS_JOINERS = /^(classNames|cn|clsx|twMerge|cva)$/
+const CLASS_JOINERS = /^(classNames|classnames|cn|cx|clsx|twMerge|twJoin|cva|tv)$/
+// Methods whose answer decides behaviour. A string they are called on is code;
+// a string that is only joined or trimmed (`[...].join(' ')`) is still styling.
+const DECIDING_METHODS = new Set(['includes', 'has', 'startsWith', 'endsWith', 'indexOf', 'lastIndexOf', 'test', 'match', 'localeCompare'])
 const EQUALITY = new Set([
   ts.SyntaxKind.EqualsEqualsEqualsToken,
   ts.SyntaxKind.ExclamationEqualsEqualsToken,
@@ -106,15 +109,14 @@ function normalise(source, fileName) {
   const edits = []
   // A string inside a styling expression still decides behaviour when it is
   // compared (`status === 'active'`), is a case label, an index, the target of
-  // a method call (`['a', 'b'].includes(x)`), or an argument to a call that is
+  // a deciding method (`['a', 'b'].includes(x)`), or an argument to a call that is
   // not a class joiner. Those strings are kept and compared as code.
   const decidesBehaviour = (child, root) => {
     for (let prev = child, a = child.parent; a && prev !== root; prev = a, a = a.parent) {
       if (ts.isBinaryExpression(a) && EQUALITY.has(a.operatorToken.kind)) return true
       if (ts.isCaseClause(a) && prev === a.expression) return true
       if (ts.isElementAccessExpression(a) && prev === a.argumentExpression) return true
-      if (ts.isPropertyAccessExpression(a) && prev === a.expression) return true
-      if (ts.isCallExpression(a) && prev === a.expression) return true
+      if (ts.isPropertyAccessExpression(a) && prev === a.expression && DECIDING_METHODS.has(a.name.getText(file))) return true
       if (ts.isCallExpression(a) && a.arguments.includes(prev) && !CLASS_JOINERS.test(a.expression.getText(file))) return true
     }
     return false
@@ -133,7 +135,6 @@ function normalise(source, fileName) {
         const open = ts.isTemplateHead(child) ? '`' : '}'
         const close = ts.isTemplateTail(child) ? '`' : '${'
         edits.push([child.getStart(file), child.getEnd(), open + close])
-        if (text.length === 0) return
         return
       }
       ts.forEachChild(child, visit)
