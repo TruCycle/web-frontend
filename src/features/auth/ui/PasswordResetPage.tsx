@@ -360,7 +360,7 @@ export default function PasswordResetPage() {
           <div className="relative">
             <input
               autoComplete="new-password"
-              className={classNames(authInputClassName, 'pr-11')}
+              className={classNames(authInputClassName, 'pr-12')}
               minLength={RESET_PASSWORD_MIN_LENGTH}
               name="password"
               onChange={(event) => onPasswordInputChange('password', event)}
@@ -385,7 +385,7 @@ export default function PasswordResetPage() {
           <div className="relative">
             <input
               autoComplete="new-password"
-              className={classNames(authInputClassName, 'pr-11')}
+              className={classNames(authInputClassName, 'pr-12')}
               minLength={RESET_PASSWORD_MIN_LENGTH}
               name="confirmPassword"
               onChange={(event) => onPasswordInputChange('confirmPassword', event)}
