@@ -41,7 +41,7 @@ const neutralScale = {
   100: brand.soft,
   200: brand.line,
   300: '#C9D3CD',
-  400: '#6A776F',
+  400: '#647169',
   500: brand.muted,
   600: brand.body,
   700: '#333B35',
