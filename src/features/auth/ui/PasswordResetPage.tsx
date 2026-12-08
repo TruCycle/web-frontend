@@ -320,7 +320,7 @@ export default function PasswordResetPage() {
                 aria-label={`OTP digit ${index + 1}`}
                 aria-invalid={codeError ? true : undefined}
                 aria-describedby={codeError ? 'reset-code-error' : undefined}
-                className="h-12 w-full min-w-0 rounded-[8px] border border-tc-auth-inputBorder text-center text-lg font-semibold text-tc-app-text outline-none transition focus:border-tc-auth-inputFocus focus:ring-4 focus:ring-tc-auth-inputFocusRing sm:h-16"
+                className="h-12 w-full min-w-0 rounded-tc-md border border-tc-brand-control bg-white text-center text-xl font-semibold text-tc-brand-ink outline-none transition focus:border-tc-brand-deep focus:ring-2 focus:ring-tc-brand-mint sm:h-14"
                 inputMode="numeric"
                 maxLength={1}
                 onChange={(event) => onOtpChange(index, event)}
@@ -341,11 +341,11 @@ export default function PasswordResetPage() {
           </p>
         ) : null}
 
-        <p className="text-sm text-tc-auth-row">
+        <p className="text-sm leading-5 text-tc-brand-body">
           Didn&apos;t receive a code?{' '}
           <button
             className={classNames(
-              'font-semibold text-tc-auth-link underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-auth-inputFocus',
+              'inline-flex min-h-11 items-center font-semibold text-tc-brand-deep underline underline-offset-4 hover:text-black disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tc-brand-deep',
             )}
             onClick={onResendCode}
             disabled={isSubmitting || isResending}
@@ -413,7 +413,7 @@ export default function PasswordResetPage() {
       formTitle={formTitle}
       formDescription={formDescription}
     >
-      <form className="mt-8 grid gap-4" onSubmit={onSubmit}>
+      <form className="mt-6 grid gap-4" onSubmit={onSubmit}>
         {renderStepContent()}
 
         <button
@@ -435,12 +435,12 @@ export default function PasswordResetPage() {
 
       <p
         className={classNames(
-          'mt-4 text-center text-tc-auth-muted',
+          'mt-4 text-center !text-tc-brand-body',
           authInlineMetaClassName,
         )}
       >
         Need help?{' '}
-        <span className={classNames('font-semibold text-tc-auth-link')}>
+        <span className={classNames('font-semibold text-tc-brand-deep')}>
           Contact Support
         </span>
       </p>
