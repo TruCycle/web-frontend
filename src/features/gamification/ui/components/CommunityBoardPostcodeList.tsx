@@ -21,7 +21,7 @@ export function CommunityBoardPostcodeList({
             key={entry.postcode}
             className={
               isActiveArea
-                ? 'grid grid-cols-[46px_minmax(0,1fr)_82px] items-center gap-4 rounded-tc-md bg-tc-brand-mintSoft px-4 py-4'
+                ? 'group is-you grid grid-cols-[46px_minmax(0,1fr)_82px] items-center gap-4 rounded-tc-md bg-tc-brand-mintSoft px-4 py-4'
                 : 'grid grid-cols-[46px_minmax(0,1fr)_82px] items-center gap-4 rounded-tc-md px-4 py-4 transition hover:bg-tc-brand-soft'
             }
           >
