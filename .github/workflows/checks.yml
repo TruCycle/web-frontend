@@ -58,6 +58,7 @@ jobs:
       - run: npm run test:banner-focus
       - run: npm run test:item-panel-phone
       - run: npm run test:partner-panel-phone
+      - run: npm run test:list-item-labels
       - run: npm run test:google-signin
       - run: npm run test:actions
       - run: npm run test:auth-showcase

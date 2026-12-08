@@ -37,6 +37,7 @@
     "test:banner-focus": "node --test scripts/banner-focus.test.mjs",
     "test:item-panel-phone": "node --test scripts/item-panel-phone.test.mjs",
     "test:partner-panel-phone": "node --test scripts/partner-panel-phone.test.mjs",
+    "test:list-item-labels": "node --test scripts/list-item-labels.test.mjs",
     "test:google-signin": "node --test scripts/google-signin.test.mjs",
     "test:actions": "node --test scripts/pinned-actions.test.mjs",
     "test:auth-showcase": "node --test scripts/auth-showcase.test.mjs",
