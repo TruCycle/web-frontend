@@ -34,7 +34,7 @@ export function NearbyCard({ item, onClick }: NearbyCardProps) {
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full overflow-hidden rounded-tc-lg border border-tc-brand-line bg-white text-left transition hover:-translate-y-0.5 hover:border-tc-brand-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tc-brand-mint"
+      className="group flex w-full overflow-hidden rounded-tc-lg border border-tc-brand-line bg-white text-left transition hover:-translate-y-0.5 hover:border-tc-brand-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tc-brand-deep"
     >
       <div className="h-[120px] w-[120px] shrink-0 overflow-hidden bg-tc-brand-soft sm:h-[140px] sm:w-[140px]">
         {primaryImage ? (

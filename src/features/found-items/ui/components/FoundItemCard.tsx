@@ -16,7 +16,7 @@ export function FoundItemCard({ item, isSelected = false, onClick }: FoundItemCa
   return (
     <button
       type="button"
-      className={`w-full overflow-hidden rounded-tc-lg border bg-white text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tc-brand-mint ${
+      className={`w-full overflow-hidden rounded-tc-lg border bg-white text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tc-brand-deep ${
         isSelected
           ? 'border-tc-brand-deep ring-2 ring-tc-brand-mint'
           : 'border-tc-brand-line hover:border-tc-brand-control'

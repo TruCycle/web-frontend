@@ -107,10 +107,20 @@ function normalise(source, fileName) {
     visit(node)
   }
   const walk = (node) => {
-    // A styling attribute is dropped whole, so adding `className` to an
-    // element that had none still counts as styling only.
+    // A styling attribute whose value is plain text (`className="..."`,
+    // `className={'...'}` or a template with no ${}) is dropped whole, so
+    // adding one to an element that had none still counts as styling only.
+    // Any other value keeps its code and has only its strings blanked, so a
+    // condition or call inside it is still compared.
     if (ts.isJsxAttribute(node) && isStyleName(node.name.getText(file))) {
-      edits.push([node.getStart(file), node.getEnd(), ''])
+      const init = node.initializer
+      const value = init && ts.isJsxExpression(init) ? init.expression : init
+      const plain = !value || ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)
+      if (plain) {
+        edits.push([node.getStart(file), node.getEnd(), ''])
+      } else {
+        blank(init)
+      }
       return
     }
     if (

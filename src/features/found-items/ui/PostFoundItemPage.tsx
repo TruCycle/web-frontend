@@ -989,7 +989,7 @@ export default function PostFoundItemPage() {
               <span
                 className={classNames(
                   'inline-flex h-[26px] w-11 shrink-0 items-center rounded-full px-[3px] transition',
-                  isFlyTipped ? 'bg-tc-brand-danger' : 'bg-tc-brand-track',
+                  isFlyTipped ? 'bg-tc-brand-danger' : 'bg-tc-brand-control',
                 )}
               >
                 <span

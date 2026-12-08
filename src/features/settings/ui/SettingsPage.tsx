@@ -22,8 +22,8 @@ function Toggle({
       type="button"
       onClick={() => onChange(!checked)}
       className={classNames(
-        'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tc-brand-mint focus-visible:ring-offset-2',
-        checked ? 'bg-tc-brand-deep' : 'bg-tc-brand-track',
+        'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tc-brand-deep focus-visible:ring-offset-2',
+        checked ? 'bg-tc-brand-deep' : 'bg-tc-brand-control',
       )}
       aria-pressed={checked}
     >

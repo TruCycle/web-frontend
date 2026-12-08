@@ -26,7 +26,6 @@
     "confettiPieces"
   ],
   "src/features/found-items/ui/FoundItemsMapPage.tsx": [
-    "markerPalette",
-    "buildMarkerIcon"
+    "markerPalette"
   ]
 }
