@@ -41,7 +41,7 @@ const neutralScale = {
   100: brand.soft,
   200: brand.line,
   300: '#C9D3CD',
-  400: '#6A776F',
+  400: '#647169',
   500: brand.muted,
   600: brand.body,
   700: '#333B35',
@@ -116,7 +116,8 @@ export default {
             accent: sharedColors.accentGreen,
             accentHover: brand.mintHover,
             notify: '#FF9C2D',
-            danger: brand.danger,
+            // Errors on the charcoal shell (toasts): a light red, 6.0:1 on #232323.
+            danger: dangerScale[300],
             roleText: brand.onDeep,
             roleActiveText: brand.onMint,
             dashboardBg: brand.haze,

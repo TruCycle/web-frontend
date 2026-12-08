@@ -170,3 +170,6 @@ Take the look from these. Keep the element's existing layout classes
 On charcoal (side menu, dark hero panels): background `bg-tc-brand-deep`,
 text `text-tc-brand-onDeep`, active row `bg-tc-brand-hover text-white`,
 dividers `border-tc-brand-deepLine`, accent `tc-brand-mint`.
+Do not put `slate-400`/`slate-500` (or other mid greys) or `tc-brand-danger`
+text on charcoal: they fall below 4.5:1. Use `tc-brand-onDeep` for quiet text
+and `tc-shell-danger` (a light red) for errors on charcoal.
