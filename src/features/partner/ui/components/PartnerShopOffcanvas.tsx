@@ -48,7 +48,7 @@ export function PartnerShopOffcanvas({
         onClick={onClose}
         aria-hidden
       />
-      <aside className="fixed right-2 top-[72px] z-[181] h-[calc(100dvh-88px)] max-h-[calc(100vh-80px)] supports-[height:100dvh]:max-h-[calc(100dvh-80px)] w-[calc(100vw-1rem)] max-w-[720px] sm:right-10 sm:h-[90vh] sm:w-full sm:max-w-[min(720px,calc(100vw-5rem))] rounded-tc-xl bg-white p-4 shadow-tc-dialog sm:p-6">
+      <aside className="fixed right-0 md:right-10 top-[72px] z-[181] h-[90vh] max-h-[calc(100vh-80px)] supports-[height:100dvh]:max-h-[calc(100dvh-80px)] w-full max-w-[720px] rounded-tc-xl bg-white p-4 shadow-tc-dialog sm:p-6">
         <div className="flex h-full flex-col gap-5">
           <header className="flex items-start justify-between gap-4">
             <div>
