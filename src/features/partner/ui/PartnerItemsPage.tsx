@@ -155,8 +155,8 @@ export default function PartnerItemsPage() {
           <table className="w-full min-w-[860px] text-left">
             <thead>
               <tr className="border-b border-tc-brand-line text-xs uppercase tracking-wide text-tc-brand-muted">
-                <th className="min-w-[130px] whitespace-nowrap px-2.5 py-3 font-semibold">Item</th>
-                <th className="min-w-[105px] whitespace-nowrap px-2.5 py-3 font-semibold">Shop</th>
+                <th className="min-w-[140px] whitespace-nowrap px-2.5 py-3 font-semibold">Item</th>
+                <th className="min-w-[125px] whitespace-nowrap px-2.5 py-3 font-semibold">Shop</th>
                 <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Category</th>
                 <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Pickup</th>
                 <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Status</th>
@@ -191,7 +191,7 @@ export default function PartnerItemsPage() {
                     <td className="px-2.5 py-3.5">{toTitleCase(item.pickupOption)}</td>
                     <td className="px-2.5 py-3.5">
                       <span
-                        className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${activityStatusClassName(item.claimStatus ?? item.status)}`}
+                        className={`inline-flex items-center rounded-tc-md px-2.5 py-1 text-xs font-semibold ${activityStatusClassName(item.claimStatus ?? item.status)}`}
                       >
                         {toTitleCase(item.claimStatus ?? item.status)}
                       </span>
