@@ -118,15 +118,15 @@ function HandoffScanBody({ itemId, itemTitle, onClose, onCompleted }: {
   return (
     <div className="flex flex-col gap-5 p-6">
       <div className="pr-9">
-        <h2 className="text-xl font-bold text-slate-900">Scan to collect</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Collecting <span className="font-medium">{itemTitle}</span>. Ask the donor to open Show handoff code.
+        <h2 className="text-xl font-semibold tracking-[-0.015em] text-tc-brand-ink">Scan to collect</h2>
+        <p className="mt-1 text-sm leading-6 text-tc-brand-body">
+          Collecting <span className="font-semibold text-tc-brand-ink">{itemTitle}</span>. Ask the donor to open Show handoff code.
         </p>
       </div>
 
       {mode === 'intro' ? (
-        <div className="space-y-2 rounded-xl border border-slate-200 p-4 text-sm text-slate-600">
-          <p className="font-semibold text-slate-900">We’ll use your camera to scan the donor’s QR code</p>
+        <div className="space-y-2 rounded-tc-md border border-tc-brand-line bg-tc-brand-soft p-4 text-sm text-tc-brand-body">
+          <p className="font-semibold text-tc-brand-ink">We’ll use your camera to scan the donor’s QR code</p>
           <p>When you tap Start camera, your browser will ask to use the camera. Choose Allow.</p>
         </div>
       ) : null}
@@ -144,8 +144,8 @@ function HandoffScanBody({ itemId, itemTitle, onClose, onCompleted }: {
             </div>
           ) : null}
           {cameraMessage && submission.phase === 'idle' ? (
-            <div role={cameraFailed || isInvalidQr ? 'alert' : 'status'} className="text-sm text-slate-600">
-              <p className="font-semibold text-slate-900">{cameraMessage.title}</p>
+            <div role={cameraFailed || isInvalidQr ? 'alert' : 'status'} className="text-sm text-tc-brand-body">
+              <p className="font-semibold text-tc-brand-ink">{cameraMessage.title}</p>
               <p className="mt-1">{cameraMessage.body}</p>
             </div>
           ) : null}
@@ -167,11 +167,11 @@ function HandoffScanBody({ itemId, itemTitle, onClose, onCompleted }: {
         </form>
       ) : null}
 
-      {mode === 'camera' && isSubmitting ? <p role="status" className="text-sm text-slate-600">Completing handoff…</p> : null}
+      {mode === 'camera' && isSubmitting ? <p role="status" className="text-sm text-tc-brand-body">Completing handoff…</p> : null}
 
       {failure ? (
-        <div id={failureId} role="alert" className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">
-          <p className="font-semibold text-slate-900">{failure.title}</p>
+        <div id={failureId} role="alert" className="rounded-tc-md border border-tc-brand-dangerLine bg-tc-brand-dangerSoft p-4 text-sm text-tc-brand-ink">
+          <p className="font-semibold text-tc-brand-danger">{failure.title}</p>
           <p className="mt-1">{failure.body}</p>
         </div>
       ) : null}
