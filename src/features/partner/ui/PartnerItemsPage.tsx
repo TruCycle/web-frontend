@@ -155,8 +155,8 @@ export default function PartnerItemsPage() {
           <table className="w-full min-w-[860px] text-left">
             <thead>
               <tr className="border-b border-tc-brand-line text-xs uppercase tracking-wide text-tc-brand-muted">
-                <th className="min-w-[200px] whitespace-nowrap px-3 py-3 font-semibold">Item</th>
-                <th className="min-w-[150px] whitespace-nowrap px-3 py-3 font-semibold">Shop</th>
+                <th className="min-w-[170px] whitespace-nowrap px-3 py-3 font-semibold">Item</th>
+                <th className="min-w-[130px] whitespace-nowrap px-3 py-3 font-semibold">Shop</th>
                 <th className="whitespace-nowrap px-3 py-3 font-semibold">Category</th>
                 <th className="whitespace-nowrap px-3 py-3 font-semibold">Pickup</th>
                 <th className="whitespace-nowrap px-3 py-3 font-semibold">Status</th>
@@ -201,14 +201,15 @@ export default function PartnerItemsPage() {
                         <div className="space-y-1">
                           <p className="font-medium text-tc-brand-ink">{item.collectorName}</p>
                           <p className="text-xs leading-4 text-tc-brand-muted">
-                            Approved at: {formatDateTime(item.claimApprovedAt)}
+                            Approved at:{' '}
+                            <span className="block whitespace-nowrap">{formatDateTime(item.claimApprovedAt)}</span>
                           </p>
                         </div>
                       ) : (
                         '-'
                       )}
                     </td>
-                    <td className="px-3 py-3.5">{formatDate(item.createdAt)}</td>
+                    <td className="whitespace-nowrap px-3 py-3.5">{formatDate(item.createdAt)}</td>
                   </tr>
                 ))
               )}
