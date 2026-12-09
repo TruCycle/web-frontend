@@ -77,7 +77,7 @@ Run typecheck, lint, build and the test groups for your change before you push. 
 
 **Redesign release: merge rules (in force from 9 Dec 2026 until the release PR merges)**
 
-- **Merge order.** Merge into `release/redesign` in this order only:
+- **Merge order.** Merge into `release/redesign` in this order only. Status: all 15 merged on 9 Dec 2026; `release/redesign` at `ddb2bd3`.
 
   | Step | PR | Branch (`silo-g/...`) |
   |---|---|---|
@@ -97,9 +97,9 @@ Run typecheck, lint, build and the test groups for your change before you push. 
   | 14 | FE#78 unused settings | `redesign-unused-tokens` |
   | 15 | FE#79 CI checks | `redesign-ci-checks` (always last) |
 
-  Then: staging soak, then the release PR from `release/redesign` to `main` (text: `PR-release.md` in `redesign-PR-texts-v8.zip`, Drive).
+  Then: staging soak, then the release PR from `release/redesign` to `main` (text: `PR-release.md` in `redesign-PR-texts-v9.zip`, Drive; v9 replaces v8).
 - **Stacked PRs.** The PRs are stacked. Merge each with a merge commit (no squash, no rebase). After each merge, change the base of the next open PR in the list to `release/redesign` before you merge it.
-- **Label `not-restyle`.** A PR into `release/redesign` that changes behaviour on purpose gets the label `not-restyle`. The Restyle guard job skips a PR with this label. Today it is on FE#72, FE#73, FE#75, FE#77 and FE#79. Any new PR of that kind gets it too. Do not add it to a PR that only changes styling.
+- **Label `not-restyle`.** A PR into `release/redesign` that changes behaviour on purpose gets the label `not-restyle`. The Restyle guard job skips a PR with this label. It is on FE#70, FE#72, FE#73, FE#75, FE#77 and FE#79. Any new PR of that kind gets it too. Do not add it to a PR that only changes styling.
 - **Staging.** The Cloudflare Worker `trucycle-web-staging` builds from `release/redesign` (set 9 Dec 2026; before that it built `staging/release-3`). Every merge into `release/redesign` deploys staging. Build variables and Access are unchanged.
 
 **Redesign release: triggers (do the action when the event happens)**

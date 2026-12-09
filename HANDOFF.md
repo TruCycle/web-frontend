@@ -22,6 +22,31 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 ---
 
+## 2026-12-09 13:15 (UK) — Claude (integration, owner's browser) — silo 0 and G
+
+**Linear:** DEP-310
+
+**Done:**
+- Merged all 15 redesign PRs into `release/redesign` in the set order, with merge commits, retargeting each to `release/redesign` first. Tip: `ddb2bd3` (59 commits ahead of `main`, 0 behind).
+- The builder session ran the full gate after each merge batch: PASS at every tip.
+- Added `not-restyle` to FE#70 (G7), as the session asked.
+- Push checks on `ddb2bd3`: Palette check PASS, checks PASS, Cloudflare staging build PASS (includes `test:staging` and `test:consent`). Staging now serves the redesign.
+
+**State:** `main` at `36ac189`, production unchanged. Staging builds `release/redesign`.
+
+**Open PRs:** FE#81 (this docs PR, draft). BE#19 waits for the owner.
+
+**Blockers:** the required-checks rule on `release/redesign` needs the owner's passkey (GitHub sudo). The form is filled in.
+
+**Next 3 actions:**
+1. Owner confirms the passkey; the rule then requires Palette check and Restyle guard on `release/redesign`.
+2. Staging soak: owner and silo Q check the redesign on staging (390 px and 1280 px, main flows).
+3. After the soak: open the release PR `release/redesign` → `main` from `PR-release.md` (v9 texts); production merge needs the owner's approval by name.
+
+**Waiting on the owner:** passkey for the rule; soak sign-off; date for the release PR.
+
+---
+
 ## 2026-12-09 11:50 (UK) — Claude (integration, owner's browser) — silo 0 and G
 
 **Linear:** DEP-310 (redesign), DEP-290 (tracker)
