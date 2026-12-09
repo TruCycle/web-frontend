@@ -1,5 +1,6 @@
 import { type ChangeEvent, type FormEvent, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { resendVerificationEmail } from '@/features/auth/api/authApi'
 import { useAuthSession } from '@/shared/context/useAuthSession'
 import { useGoogleOneTap } from '@/shared/hooks/useGoogleOneTap'
 import { ApiError } from '@/shared/types/network'
@@ -7,6 +8,7 @@ import { useToast } from '@/shared/ui/toast/useToast'
 import { classNames } from '@/shared/utils/classNames'
 import { authReturnPath } from '@/shared/lib/auth/returnPath'
 import { withPendingHandoff } from '@/features/handoff/lib/handoffReturn'
+import { isInactiveAccountError } from '../lib/loginRecovery'
 import { AuthCheckbox } from './components/AuthCheckbox'
 import { GoogleSignInButton } from './components/GoogleSignInButton'
 import { PasswordVisibilityIcon } from './components/PasswordVisibilityIcon'
@@ -43,6 +45,8 @@ export default function LoginPage() {
   const [formValues, setFormValues] = useState(initialFormValues)
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [inactiveEmail, setInactiveEmail] = useState<string | null>(null)
+  const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const navigate = useNavigate()
   const { login, signOutNotice, retryServerSignOut, canRetryServerSignOut } = useAuthSession()
   const { success, error } = useToast()
@@ -56,6 +60,10 @@ export default function LoginPage() {
       ...currentValues,
       [key]: nextValue,
     }))
+    if (key === 'email') {
+      setInactiveEmail(null)
+      setResendState('idle')
+    }
   }
 
   function onKeepLoggedInChange(event: ChangeEvent<HTMLInputElement>) {
@@ -76,6 +84,8 @@ export default function LoginPage() {
     }
 
     setIsSubmitting(true)
+    setInactiveEmail(null)
+    setResendState('idle')
     try {
       await login(
         {
@@ -87,6 +97,9 @@ export default function LoginPage() {
       success('Login successful', 'Welcome back to TruCycle.')
       navigate(redirectTo, { replace: true })
     } catch (caughtError) {
+      if (isInactiveAccountError(caughtError)) {
+        setInactiveEmail(formValues.email.trim())
+      }
       const message =
         caughtError instanceof ApiError
           ? caughtError.message
@@ -94,6 +107,17 @@ export default function LoginPage() {
       error('Login failed', message)
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  async function onResendVerification() {
+    if (!inactiveEmail || resendState === 'sending') return
+    setResendState('sending')
+    try {
+      await resendVerificationEmail(inactiveEmail)
+      setResendState('sent')
+    } catch {
+      setResendState('error')
     }
   }
 
@@ -115,6 +139,29 @@ export default function LoginPage() {
         <p role="status">{signOutNotice}</p>
         {canRetryServerSignOut && retryServerSignOut && <button type="button" className="mt-2 min-h-11 underline" onClick={() => void retryServerSignOut()}>Retry server sign-out</button>}
       </div>}
+      {inactiveEmail && (
+        <div role="status" className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-slate-900">
+          <p className="m-0 font-medium">Your email is not verified yet.</p>
+          <button
+            type="button"
+            className="mt-2 min-h-11 font-semibold underline disabled:opacity-60"
+            disabled={resendState === 'sending'}
+            onClick={() => void onResendVerification()}
+          >
+            {resendState === 'sending' ? 'Sending verification email...' : `Send a new verification email to ${inactiveEmail}`}
+          </button>
+          {resendState === 'sent' && (
+            <p className="mt-2 mb-0 text-xs text-slate-700">
+              Verification email requested for {inactiveEmail}. Check your inbox and spam folder.
+            </p>
+          )}
+          {resendState === 'error' && (
+            <p className="mt-2 mb-0 text-xs text-rose-700">
+              Could not request verification right now. Please try again shortly.
+            </p>
+          )}
+        </div>
+      )}
       <form className="mt-8 grid gap-4" onSubmit={onSubmit}>
         <label className={authFieldClassName}>
           <span className={authLabelClassName}>Email Address</span>

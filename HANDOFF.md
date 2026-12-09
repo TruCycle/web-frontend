@@ -74,6 +74,31 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 ---
 
+## 2026-12-09 11:45 (UK) — Antigravity — silo A, C, and Q
+
+**Linear:** DEP-298, DEP-301, DEP-304, DEP-297, DEP-299, DEP-302, DEP-305
+
+**Done:**
+- Verified live anonymous + signed-in Silo Q checks on `36ac189` (`TC-018`, `TC-006`, `TC-007`, `TC-012`, `TC-013`, `TC-014` connect, `TC-015` spots, `TC-017` activation, `TC-023`, `TC-024`, `/listings`, `/collected`, `/handoff`, `TC-039`, `TC-046`, `TC-048`) and recorded evidence on Linear.
+- Opened inline inactive-account verification resend PR `silo-c/login-inline-resend` (`FE#80`, paired with backend `BE#41`).
+
+**State:** `main` at `36ac189`. Production healthy with `VITE_HANDOFF_V2=true`.
+
+**Open PRs:** `FE#80` (ready for merge approval), plus `BE#41`, `BE#42`, `BE#19` in `backend-api`. Silo G work on `release/redesign` left untouched.
+
+**Blockers:** Two-account live handoff awaits Edge claim of QA item from Chrome (`uiadedo59@gmail.com`).
+
+**Next 3 actions:**
+1. Merge approved auth-simplicity PRs after CI and independent review pass.
+2. Complete live two-account handoff (`qr` + `code` + `manual`) and `TC-014` messaging across Chrome and Edge.
+3. Close validated QA packages on Linear.
+
+**Waiting on the owner:**
+- Named merge approval for `FE#80`, `BE#41`, and `BE#42`.
+- Claim `"QA Handoff Test — do not claim"` in Edge (`ade.adedo@gmail.com`).
+
+---
+
 ## 2026-12-08 16:45 (UK) — Claude (integration, owner's browser) — silo 0 and A
 
 **Linear:** DEP-304 (Release 3), DEP-301 (rate limits), DEP-290 (tracker)
