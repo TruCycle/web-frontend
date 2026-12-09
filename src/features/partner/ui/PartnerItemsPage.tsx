@@ -155,13 +155,13 @@ export default function PartnerItemsPage() {
           <table className="w-full min-w-[860px] text-left">
             <thead>
               <tr className="border-b border-tc-brand-line text-xs uppercase tracking-wide text-tc-brand-muted">
-                <th className="min-w-[170px] whitespace-nowrap px-3 py-3 font-semibold">Item</th>
-                <th className="min-w-[130px] whitespace-nowrap px-3 py-3 font-semibold">Shop</th>
-                <th className="whitespace-nowrap px-3 py-3 font-semibold">Category</th>
-                <th className="whitespace-nowrap px-3 py-3 font-semibold">Pickup</th>
-                <th className="whitespace-nowrap px-3 py-3 font-semibold">Status</th>
-                <th className="whitespace-nowrap px-3 py-3 font-semibold">Collector</th>
-                <th className="whitespace-nowrap px-3 py-3 font-semibold">Created</th>
+                <th className="min-w-[170px] whitespace-nowrap px-2.5 py-3 font-semibold">Item</th>
+                <th className="min-w-[130px] whitespace-nowrap px-2.5 py-3 font-semibold">Shop</th>
+                <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Category</th>
+                <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Pickup</th>
+                <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Status</th>
+                <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Collector</th>
+                <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Created</th>
               </tr>
             </thead>
             <tbody>
@@ -180,27 +180,28 @@ export default function PartnerItemsPage() {
               ) : (
                 items.map((item) => (
                   <tr key={item.id} className="border-b border-tc-brand-line text-sm text-tc-brand-ink last:border-b-0">
-                    <td className="px-3 py-3.5">
+                    <td className="px-2.5 py-3.5">
                       <div>
                         <p className="font-medium text-tc-brand-ink">{item.title}</p>
                         <p className="text-xs leading-4 text-tc-brand-muted">{item.id}</p>
                       </div>
                     </td>
-                    <td className="px-3 py-3.5">{item.shopName ?? '-'}</td>
-                    <td className="px-3 py-3.5">{item.category}</td>
-                    <td className="px-3 py-3.5">{toTitleCase(item.pickupOption)}</td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-2.5 py-3.5">{item.shopName ?? '-'}</td>
+                    <td className="px-2.5 py-3.5">{item.category}</td>
+                    <td className="px-2.5 py-3.5">{toTitleCase(item.pickupOption)}</td>
+                    <td className="px-2.5 py-3.5">
                       <span
                         className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${activityStatusClassName(item.claimStatus ?? item.status)}`}
                       >
                         {toTitleCase(item.claimStatus ?? item.status)}
                       </span>
                     </td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-2.5 py-3.5">
                       {item.collectorName ? (
                         <div className="space-y-1">
                           <p className="font-medium text-tc-brand-ink">{item.collectorName}</p>
                           <p className="text-xs leading-4 text-tc-brand-muted">
+                            {/* The space keeps the text "Approved at: <date>" when read or copied. */}
                             Approved at:{' '}
                             <span className="block whitespace-nowrap">{formatDateTime(item.claimApprovedAt)}</span>
                           </p>
@@ -209,7 +210,7 @@ export default function PartnerItemsPage() {
                         '-'
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3.5">{formatDate(item.createdAt)}</td>
+                    <td className="whitespace-nowrap px-2.5 py-3.5">{formatDate(item.createdAt)}</td>
                   </tr>
                 ))
               )}
