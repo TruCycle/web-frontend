@@ -155,8 +155,8 @@ export default function PartnerItemsPage() {
           <table className="w-full min-w-[860px] text-left">
             <thead>
               <tr className="border-b border-tc-brand-line text-xs uppercase tracking-wide text-tc-brand-muted">
-                <th className="min-w-[150px] whitespace-nowrap px-2.5 py-3 font-semibold">Item</th>
-                <th className="min-w-[120px] whitespace-nowrap px-2.5 py-3 font-semibold">Shop</th>
+                <th className="min-w-[130px] whitespace-nowrap px-2.5 py-3 font-semibold">Item</th>
+                <th className="min-w-[105px] whitespace-nowrap px-2.5 py-3 font-semibold">Shop</th>
                 <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Category</th>
                 <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Pickup</th>
                 <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Status</th>
@@ -182,11 +182,11 @@ export default function PartnerItemsPage() {
                   <tr key={item.id} className="border-b border-tc-brand-line text-sm text-tc-brand-ink last:border-b-0">
                     <td className="px-2.5 py-3.5">
                       <div>
-                        <p className="font-medium text-tc-brand-ink">{item.title}</p>
+                        <p className="font-medium text-tc-brand-ink [overflow-wrap:anywhere]">{item.title}</p>
                         <p className="text-xs leading-4 text-tc-brand-muted">{item.id}</p>
                       </div>
                     </td>
-                    <td className="px-2.5 py-3.5">{item.shopName ?? '-'}</td>
+                    <td className="px-2.5 py-3.5 [overflow-wrap:anywhere]">{item.shopName ?? '-'}</td>
                     <td className="px-2.5 py-3.5">{item.category}</td>
                     <td className="px-2.5 py-3.5">{toTitleCase(item.pickupOption)}</td>
                     <td className="px-2.5 py-3.5">
@@ -199,7 +199,7 @@ export default function PartnerItemsPage() {
                     <td className="px-2.5 py-3.5">
                       {item.collectorName ? (
                         <div className="space-y-1">
-                          <p className="font-medium text-tc-brand-ink">{item.collectorName}</p>
+                          <p className="font-medium text-tc-brand-ink [overflow-wrap:anywhere]">{item.collectorName}</p>
                           <p className="text-xs leading-4 text-tc-brand-muted">
                             {/* The space keeps the text "Approved at: <date>" when read or copied. */}
                             Approved at:{' '}
