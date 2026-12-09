@@ -336,8 +336,9 @@ function VisionTool() {
               {/* Panel header */}
               <div className="mb-6 flex items-center justify-between border-b border-tc-brand-line pb-4">
                 <h2 className="flex items-center gap-2.5 text-lg font-semibold leading-6 text-tc-brand-ink">
-                  <span className={`inline-block h-2.5 w-2.5 rounded-full ${pulseClass(status)}`} />
+                  <span className={`inline-block h-2.5 w-2.5 rounded-full ${pulseClass(status)}`} aria-hidden="true" />
                   Analysis Results
+                  <span className="sr-only">(status: {status})</span>
                 </h2>
                 <span className="rounded-tc-sm border border-tc-brand-line bg-tc-brand-haze px-3 py-1 font-mono text-xs text-tc-brand-muted">
                   {latency} latency

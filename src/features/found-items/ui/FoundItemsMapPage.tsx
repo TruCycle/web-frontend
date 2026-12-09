@@ -123,11 +123,27 @@ function markerPalette(status: FoundItemStatus): {
   }
 }
 
+const markerStatusLabels: Record<FoundItemStatus, string> = {
+  available: 'Live',
+  claimed: 'Claimed',
+  picked_up: 'Rescued',
+  expired: 'Expired',
+  gone: 'Gone',
+  reported: 'Reported',
+}
+
+/** The marker's name for screen readers and hover, so status is not told by colour alone. */
+function markerTitle(item: FoundItem): string {
+  return `${markerStatusLabels[item.status]}: ${item.title}`
+}
+
 function buildMarkerIcon(item: FoundItem, isSelected: boolean) {
   const palette = markerPalette(item.status)
   const size = isSelected ? 42 : 38
   const pointerSize = isSelected ? 12 : 10
   const label = String(Math.max(1, Math.min(99, item.impactPoints || 1)))
+  // Claimed markers get a dashed outline, so they differ from live ones by shape as well as fill.
+  const borderStyle = item.status === 'claimed' ? 'dashed' : 'solid'
 
   return divIcon({
     className: '',
@@ -135,7 +151,7 @@ function buildMarkerIcon(item: FoundItem, isSelected: boolean) {
     iconAnchor: point((size + 8) / 2, size + 18),
     html: `
       <div style="display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 10px 18px ${palette.shadow});">
-        <div style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:999px;background:${palette.fill};color:${palette.text};font:600 13px/1 Inter, system-ui, sans-serif;border:2px solid #232323;box-shadow:${isSelected ? '0 0 0 4px rgba(142,227,168,0.9)' : 'none'};">
+        <div style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:999px;background:${palette.fill};color:${palette.text};font:600 13px/1 Inter, system-ui, sans-serif;border:2px ${borderStyle} #232323;box-shadow:${isSelected ? '0 0 0 4px rgba(142,227,168,0.9)' : 'none'};">
           ${label}
         </div>
         <div style="width:${pointerSize}px;height:${pointerSize}px;margin-top:-4px;transform:rotate(45deg);background:${palette.fill};border-right:2px solid #232323;border-bottom:2px solid #232323;"></div>
@@ -783,9 +799,11 @@ export default function FoundItemsMapPage() {
                 return point ? [{ item, point }] : []
               }).map(({ item, point }) => (
                 <Marker
-                  key={item.id}
+                  // Status is in the key because react-leaflet sets the marker title only when it mounts.
+                  key={`${item.id}:${item.status}`}
                   position={[point.latitude, point.longitude]}
                   icon={buildMarkerIcon(item, selectedItem?.id === item.id)}
+                  title={markerTitle(item)}
                   eventHandlers={{
                     click: () => {
                       setSelectedItemId(item.id)
@@ -807,7 +825,7 @@ export default function FoundItemsMapPage() {
                   Live
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full border border-tc-brand-deep bg-white" />
+                  <span className="h-2.5 w-2.5 rounded-full border border-dashed border-tc-brand-deep bg-white" />
                   Claimed
                 </span>
                 <span className="inline-flex items-center gap-1.5">
