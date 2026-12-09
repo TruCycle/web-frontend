@@ -47,6 +47,32 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 ---
 
+## 2026-12-09 16:15 (UK) — Claude (silo G, with integration notes) — silo G
+
+**Linear:** DEP-310
+
+**Done:**
+- FE#82 merged into `release/redesign` at `4223c8d` (branch `silo-g/staging-handoff-route`, commits `7a279be` and `6ef1e81`).
+- Problem: on staging, `/handoff` showed the handoff page but the Worker answered HTTP 404. The Worker's route list (`workers/staging-web/routes.generated.js`) is generated from `AppRoutes.tsx`. `/handoff` is registered in `src/app/routes/handoffRoute.tsx` only when `VITE_HANDOFF_V2` is on.
+- Fix: `scripts/build-staging.mjs` now writes the route list with `/handoff` added only when the staging build has handoff v2 on (`STAGING_HANDOFF_V2=true`). The committed list is unchanged. With the flag off, `/handoff` still answers 404. A local build with the flag on prints a warning not to commit `routes.generated.js`.
+- Checks on FE#82: Palette check passed. Restyle guard skipped (label `not-restyle`).
+- Silo F (Cloudflare, production zone): SSL mode stays Full, not Full (Strict), because Railway's docs say not to use Full (Strict). Always Use HTTPS is on: http now answers 301 to https. HSTS is on: max-age 1 month, no includeSubDomains, no preload, nosniff on. www, apex, api and blog all return 200 with the header. Release 3 monitoring: `request_rate_counter` normal, no lockouts.
+
+**State:** `main` at `42f44e2`; `release/redesign` at `4223c8d`. Production healthy; HTTPS redirect and HSTS now on. Flags unchanged.
+
+**Open PRs:** none from this session. FE#82 is merged.
+
+**Blockers:** none.
+
+**Next 3 actions:**
+1. Integration: check `/handoff` = 200 and `/handof` = 404 on staging once the staging Worker rebuilds.
+2. Staging check by Ade on 390 px and 1280 px for 1 to 2 days. Meanwhile, finish the branch that syncs `main` (FE#80, FE#81) into `release/redesign`. It is needed because FE#80 changed `LoginPage.tsx` on `main`, and that conflicts with the redesign.
+3. After the release PR merges: merge the post-release branch (palette check on `main`; remove the redesign release rules from `AGENTS.md` section 6). Not before.
+
+**Waiting on the owner:** confirm the Cloudflare build command for `trucycle-web-staging` is `npm run build:staging`, not plain `vite build`. Staging sign-off.
+
+---
+
 ## 2026-12-09 13:15 (UK) — Claude (integration, owner's browser) — silo 0 and G
 
 **Linear:** DEP-310
@@ -121,32 +147,3 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 **Waiting on the owner:**
 - Named merge approval for `FE#80`, `BE#41`, and `BE#42`.
 - Claim `"QA Handoff Test — do not claim"` in Edge (`ade.adedo@gmail.com`).
-
----
-
-## 2026-12-08 16:45 (UK) — Claude (integration, owner's browser) — silo 0 and A
-
-**Linear:** DEP-304 (Release 3), DEP-301 (rate limits), DEP-290 (tracker)
-
-**Done:**
-- Release 3 is live on production with its flags on. Full log: two comments on DEP-304 of 8 Dec.
-- Migrations 037, 038 and 039 applied by the owner. The ledger is at 39. The next free number is 040.
-- Merged to `main`: BE#18 and BE#25 (with BE#34 and BE#38); FE#30 (with FE#52, FE#57, FE#58). FE#53, FE#54 and FE#55 were merged earlier.
-- Smoke test passed: `/health/ready` ready; handoff routes need sign-in; the limiter counts sign-in attempts; the web app loads with no console errors.
-
-**State:** `main` at `e00e1c3` (merge of FE#30). Production is healthy. Flags on: `HANDOFF_V2_ENABLED`, `REQUEST_RATE_LIMITS` (backend); `VITE_HANDOFF_V2` (frontend).
-
-**Open PRs (checked 8 Dec 17:20):** none. FE#48 (consent analytics) and FE#60 (footer strip) were merged on 7 Dec.
-
-**Blockers:** none for the redesign. End-to-end handoff on production needs two real accounts (silo Q).
-
-**Next 3 actions:**
-1. Silo G: cut `release/redesign` from frontend `main`; start slice 1 (tokens, font, logo, icons, guard tools).
-2. Silo Q: end-to-end handoff on production (QR path and typed-code path); retest TC-013, TC-023, TC-024.
-3. Silo A after-release tasks: alert destination, expiry sweep schedule, regenerate stored QR images, point staging at `main`.
-
-**Waiting on the owner:**
-- Watch refused sign-ins (429) and account lockouts for 48 hours.
-- Sign-off for each redesign slice from its screenshots.
-
-**Rollback for Release 3:** unset the three flags. The code and the tables can stay.
