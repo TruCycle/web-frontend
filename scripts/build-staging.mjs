@@ -109,6 +109,7 @@ export function runStagingBuild(environment = process.env) {
   // Validate before running TypeScript/Vite or writing build output.
   const plan = createStagingBuildPlan(environment)
   writeSpaRoutes(plan.root, { handoff: plan.environment.VITE_HANDOFF_V2 === 'true' })
+  if (plan.environment.VITE_HANDOFF_V2 === 'true') console.warn('Handoff v2 is on: workers/staging-web/routes.generated.js now lists /handoff. Do not commit that file; run a build without STAGING_HANDOFF_V2 to restore it.')
   for (const command of plan.commands) {
     const result = spawnSync(process.execPath, command, {
       cwd: plan.root,

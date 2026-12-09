@@ -26,9 +26,11 @@ export function extractSpaRoutes(source) {
 
 // /handoff is registered outside AppRoutes.tsx (src/app/routes/handoffRoute.tsx) and only when
 // VITE_HANDOFF_V2 is on, so the inventory adds it only for a build with that flag on.
+export const handoffPath = '/handoff'
+
 export function spaRouteInventory(source, { handoff = false } = {}) {
   const routes = extractSpaRoutes(source)
-  return handoff ? [...new Set([...routes, '/handoff'])].sort() : routes
+  return handoff ? [...new Set([...routes, handoffPath])].sort() : routes
 }
 
 export function writeSpaRoutes(root, options = {}) {
