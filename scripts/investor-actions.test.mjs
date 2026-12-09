@@ -8,7 +8,7 @@ function fixture({ visionEnabled = true, decodeFails = false } = {}) {
   let response,error
   const events=[],requests=[]
   const load=createLoader({
-    '@/shared/lib/api/client':{apiRequest:async(...args)=>{requests.push(args);if(error)throw error;return response}},
+    '@/shared/lib/api/client':{apiRequest:async(...args)=>{requests.push(args);if(error)throw error;return response},ActionRetryRequiredError:class extends Error{},RequestTimeoutError:class extends Error{}},
     '@/shared/lib/config/env':{env:{enableSmartSpot:visionEnabled}},
     '@/shared/lib/analytics/posthogAnalytics':{beginInvestorAction:()=> (name,input)=>{
       const safe=load('src/shared/lib/analytics/investorEvents.ts').sanitizeInvestorEvent(name,input)
@@ -189,4 +189,29 @@ test('email verification reports activation only for a literal backend true',asy
   }
   f.reply(200,{status:'success',message:'OK',data:{activated:true}})
   await assert.rejects(auth.verifyEmailToken('synthetic-token'),/could not be confirmed/)
+})
+
+test('handoff v2 completion emits item_rescued once per confirmed qr or code completion',async()=>{
+  const f=fixture(),handoff=f.load('src/features/handoff/api/handoffApi.ts')
+  f.fail();await assert.rejects(handoff.completeHandoff({token:'tok-fail'}))
+  f.respond({status:'completed',item_id:'bad-status',claim_id:id,completed_at:'2026-12-09T15:14:43.752Z',method:'manual'})
+  await assert.rejects(handoff.completeHandoff({itemId:id,code:'ABC123'}))
+  assert.deepEqual(f.events,[])
+
+  f.respond({status:'completed',item_id:id,claim_id:id,completed_at:'2026-12-09T15:14:43.752Z',method:'qr'})
+  const [qrFirst,qrSecond]=await Promise.all([
+    handoff.completeHandoff({token:'tok-qr-ok'}),
+    handoff.completeHandoff({token:'tok-qr-ok'}),
+  ])
+  assert.equal(qrFirst.method,'qr')
+  assert.equal(qrSecond.method,'qr')
+
+  f.respond({status:'completed',item_id:id,claim_id:id,completed_at:'2026-12-09T15:16:30.620Z',method:'code'})
+  const codeDone=await handoff.completeHandoff({itemId:id,code:'WKTG5E'})
+  assert.equal(codeDone.method,'code')
+
+  assert.deepEqual(f.events,[
+    {name:'item_rescued',properties:{item_id:id,source:'listing',category:null,weight_kg:null,via_shop:false}},
+    {name:'item_rescued',properties:{item_id:id,source:'listing',category:null,weight_kg:null,via_shop:false}},
+  ])
 })

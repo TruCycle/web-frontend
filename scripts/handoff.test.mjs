@@ -28,6 +28,10 @@ const jsxRuntime = { jsx: (type, props) => ({ type, props }), jsxs: (type, props
  * `stubs` replaces bare packages or '@/...' modules; anything else must be under src/.
  */
 function harness({ stubs = {}, importMetaEnv = {}, globals = {} } = {}) {
+  const resolvedStubs = {
+    '@/shared/lib/analytics/posthogAnalytics': { beginInvestorAction: () => () => {} },
+    ...stubs,
+  }
   const cache = new Map()
   let transport = () => { throw Error('Unexpected network request: inject a synthetic transport') }
   const context = vm.createContext({
@@ -52,7 +56,7 @@ function harness({ stubs = {}, importMetaEnv = {}, globals = {} } = {}) {
       module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: false,
     } }).outputText
     const requireModule = (name) => {
-      if (name in stubs) return stubs[name]
+      if (name in resolvedStubs) return resolvedStubs[name]
       if (name === 'react/jsx-runtime') return jsxRuntime
       if (!name.startsWith('@/') && !name.startsWith('.')) throw Error('Unstubbed package ' + name)
       return load(resolve(file, name))
