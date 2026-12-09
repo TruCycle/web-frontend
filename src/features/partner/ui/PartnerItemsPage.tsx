@@ -183,7 +183,7 @@ export default function PartnerItemsPage() {
                     <td className="px-3 py-3.5">
                       <div>
                         <p className="font-medium text-tc-brand-ink">{item.title}</p>
-                        <p className="break-all text-xs leading-4 text-tc-brand-muted">{item.id}</p>
+                        <p className="text-xs leading-4 text-tc-brand-muted">{item.id}</p>
                       </div>
                     </td>
                     <td className="px-3 py-3.5">{item.shopName ?? '-'}</td>
