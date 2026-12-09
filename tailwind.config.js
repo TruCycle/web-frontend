@@ -168,15 +168,7 @@ export default {
           },
         },
       },
-      backgroundImage: {
-        // Kept so main's auth frame stays dark until slice G3 restyles it
-        // (G3 moves it to bg-tc-brand-deep). Same charcoal as brand.deep.
-        'tc-auth-hero': `linear-gradient(${brand.deep}, ${brand.deep})`,
-        'tc-auth-card':
-          'linear-gradient(160deg, #ffffff1a 0%, #ffffff0f 100%)',
-      },
       boxShadow: {
-        'tc-auth-card': `0 0 28px ${brand.mint}24`,
         'tc-role-active':
           '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -1px rgb(0 0 0 / 0.06)',
         // Card at rest, raised control, floating button on hover, dialog.
