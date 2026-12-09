@@ -35,8 +35,8 @@ export function RescueTicker({ onItemClick }: RescueTickerProps) {
     <div className="space-y-2">
       <div className="flex items-center gap-2 text-xs font-semibold uppercase leading-4 tracking-[0.06em] text-tc-brand-muted">
         <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-600 opacity-60" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-tc-brand-mint opacity-60" />
+          <span className="relative inline-flex h-2 w-2 rounded-full border border-tc-brand-deep bg-tc-brand-mint" />
         </span>
         Live rescues
       </div>

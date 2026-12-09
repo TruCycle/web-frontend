@@ -336,7 +336,7 @@ export default function PasswordResetPage() {
           </div>
         </label>
         {codeError ? (
-          <p id="reset-code-error" role="alert" className="text-sm font-medium text-rose-600">
+          <p id="reset-code-error" role="alert" className="text-sm font-medium text-tc-brand-danger">
             {codeError}
           </p>
         ) : null}

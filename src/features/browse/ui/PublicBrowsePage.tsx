@@ -371,7 +371,7 @@ export default function PublicBrowsePage() {
               </div>
 
               {selectedItem.description ? (
-                <p className="whitespace-pre-line break-words text-sm text-slate-700">{selectedItem.description}</p>
+                <p className="whitespace-pre-line break-words text-sm text-tc-brand-body">{selectedItem.description}</p>
               ) : null}
 
               <div className="rounded-tc-md bg-tc-brand-soft p-4 text-sm text-tc-brand-body">
