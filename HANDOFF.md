@@ -36,14 +36,16 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 **Open PRs:** FE#81 (this docs PR, draft). BE#19 waits for the owner.
 
-**Blockers:** the required-checks rule on `release/redesign` needs the owner's passkey (GitHub sudo). The form is filled in.
+**Blockers:** none.
+
+**Branch rule (added 9 Dec, after the owner's passkey):** `release/redesign` is protected. Required status checks: **Palette check** and **Restyle guard**. Not required: up-to-date branches, reviews.
 
 **Next 3 actions:**
-1. Owner confirms the passkey; the rule then requires Palette check and Restyle guard on `release/redesign`.
-2. Staging soak: owner and silo Q check the redesign on staging (390 px and 1280 px, main flows).
-3. After the soak: open the release PR `release/redesign` → `main` from `PR-release.md` (v9 texts); production merge needs the owner's approval by name.
+1. Staging soak: owner and silo Q check the redesign on staging (390 px and 1280 px, main flows).
+2. After the soak: open the release PR `release/redesign` → `main` from `PR-release.md` (v9 texts); production merge needs the owner's approval by name.
+3. After the release PR merges: do the triggers in `AGENTS.md` section 6.
 
-**Waiting on the owner:** passkey for the rule; soak sign-off; date for the release PR.
+**Waiting on the owner:** soak sign-off; date for the release PR.
 
 ---
 

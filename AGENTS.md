@@ -100,13 +100,14 @@ Run typecheck, lint, build and the test groups for your change before you push. 
   Then: staging soak, then the release PR from `release/redesign` to `main` (text: `PR-release.md` in `redesign-PR-texts-v9.zip`, Drive; v9 replaces v8).
 - **Stacked PRs.** The PRs are stacked. Merge each with a merge commit (no squash, no rebase). After each merge, change the base of the next open PR in the list to `release/redesign` before you merge it.
 - **Label `not-restyle`.** A PR into `release/redesign` that changes behaviour on purpose gets the label `not-restyle`. The Restyle guard job skips a PR with this label. It is on FE#70, FE#72, FE#73, FE#75, FE#77 and FE#79. Any new PR of that kind gets it too. Do not add it to a PR that only changes styling.
+- **Required checks.** Since 9 Dec 2026, `release/redesign` is protected: **Palette check** and **Restyle guard** must pass before anything merges into it. A PR that changes behaviour on purpose needs `not-restyle`, or the guard blocks it.
 - **Staging.** The Cloudflare Worker `trucycle-web-staging` builds from `release/redesign` (set 9 Dec 2026; before that it built `staging/release-3`). Every merge into `release/redesign` deploys staging. Build variables and Access are unchanged.
 
 **Redesign release: triggers (do the action when the event happens)**
 
 | When | Do | Who |
 |---|---|---|
-| FE#79 (CI checks) is merged | In repository settings, add a rule on `release/redesign` that requires the status checks **Palette check** and **Restyle guard**. | Owner, or integration in the owner's browser |
+| FE#79 (CI checks) is merged | In repository settings, add a rule on `release/redesign` that requires the status checks **Palette check** and **Restyle guard**. **Done 9 Dec 2026.** | Owner, or integration in the owner's browser |
 | `main` is merged into `release/redesign` (any time) | If `main` changed `src/features/auth/ui/components/AuthPageFrame.tsx`, keep the version from `release/redesign`. Otherwise the sign-in frame loses its background with no error, because main's version uses the removed token `bg-tc-auth-hero`. | The agent who does the merge |
 | The release PR (`release/redesign` → `main`) is merged | 1. Switch the Cloudflare `trucycle-web-staging` production branch back. Its value before was `staging/release-3`; the plan (O-2) says staging should then follow `main`, so ask the owner which. 2. Add `main` to the branches of the palette check in `.github/workflows/redesign-checks.yml`. 3. Remove these redesign release rules from this file and record the release on DEP-310. | Integration with the owner |
 
