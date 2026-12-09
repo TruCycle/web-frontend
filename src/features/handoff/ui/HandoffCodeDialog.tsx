@@ -100,7 +100,7 @@ function HandoffCodeBody({ itemId, itemTitle, onClose }: { readonly itemId: stri
           <div className="text-center">
             <p className="text-sm font-medium text-tc-brand-muted">Or type this code</p>
             <p
-              className={'mt-2 inline-block rounded-tc-md bg-tc-brand-deep py-2 pl-5 pr-3 font-mono text-4xl font-bold tracking-[0.3em] text-tc-brand-mint' + (isExpired ? ' line-through opacity-40' : '')}
+              className={'mt-2 inline-block rounded-tc-md py-2 pl-5 pr-3 font-mono text-4xl font-bold tracking-[0.3em]' + (isExpired ? ' bg-tc-brand-soft text-tc-brand-muted line-through' : ' bg-tc-brand-deep text-tc-brand-mint')}
               aria-label={`Handoff code ${token.code.split('').join(' ')}`}
             >
               {token.code}
