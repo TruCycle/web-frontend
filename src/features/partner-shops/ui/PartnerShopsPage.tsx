@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { ShopList } from './components/ShopList'
 import { ShopDetails } from './components/ShopDetails'
+import { ShopLocationMap } from './components/ShopLocationMap'
 import { ListItemDialog, type ListItemDialogShop } from '@/shared/ui/modal/ListItemDialog'
 import { Button } from '@/shared/ui/button/Button'
 import { useNearbyShops } from '@/features/partner-shops/hooks/useNearbyShops'
@@ -114,16 +115,12 @@ export default function PartnerShopsPage() {
 
         <div className="overflow-hidden rounded-tc-lg border border-tc-brand-line bg-tc-brand-soft">
           {hasMappableCoordinates ? (
-            <iframe
-              src={`https://www.google.com/maps?q=${selectedShop.latitude},${selectedShop.longitude}&z=14&output=embed`}
-              width="100%"
-              height="100%"
-              style={{ border: 0 }}
-              className="min-h-[320px] md:min-h-[620px]"
-              allowFullScreen={false}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              title="Map view of selected shop location"
+            <ShopLocationMap
+              shopName={selectedShop.name}
+              address={selectedShop.address}
+              postcode={selectedShop.postcode}
+              latitude={selectedShop.latitude!}
+              longitude={selectedShop.longitude!}
             />
           ) : (
             <div className="flex min-h-[620px] items-center justify-center bg-tc-brand-mintSoft p-6 text-center text-sm text-tc-brand-body">

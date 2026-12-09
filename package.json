@@ -22,7 +22,7 @@
     "test:socket": "node --test scripts/websocket-auth.test.mjs",
     "test:messaging": "node --test scripts/messaging-delivery.test.mjs scripts/messaging-room-state.test.mjs scripts/messaging-history.test.mjs",
     "test:seo": "node --test scripts/seo.test.mjs",
-    "test:shops": "node --test scripts/shops-contract.test.mjs",
+    "test:shops": "node --test scripts/shops-contract.test.mjs scripts/shops-map-provider.test.mjs",
     "test:location": "node --test scripts/found-location-privacy.test.mjs scripts/items-location-privacy.test.mjs scripts/spot-area-display.test.mjs",
     "test:handoff": "node --test scripts/handoff.test.mjs",
     "test:release2": "node --test scripts/dashboard-counts.test.mjs scripts/password-reset.test.mjs scripts/item-details.test.mjs scripts/confirm-dialog.test.mjs scripts/role-persistence.test.mjs scripts/pickup-postcode.test.mjs scripts/public-assets.test.mjs",

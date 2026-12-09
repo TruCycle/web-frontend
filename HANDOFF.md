@@ -22,6 +22,33 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 ---
 
+## 2026-12-09 17:28 (UK) — Antigravity — silo B, C, H, and F
+
+**Linear:** DEP-312, DEP-296, DEP-300, DEP-314, DEP-315
+
+**Done:**
+- Merged `FE#83` (`0f2911c`) and `BE#43` (`210b935`, Option A recorded on `DEP-300`).
+- Enabled GitHub `enforce_admins: true` (`O-4`) on both `main` branches and set `VITE_APP_ENV=production` on Railway `Trucycle Main App`.
+- Created Cloudflare `trucycle-vision-staging` (`b9696de1-c073-4ef4-857a-a5cabba134ed`, failing closed `503`) and set `VISION_WORKER_URL` on Railway Staging `backend-api`.
+- Built Silo B `/shops` OpenStreetMap Leaflet map PR (`silo-b/shops-osm-map`, `TC-010`) and Silo C UK GDPR retention + erasure PR (`BE#44`, `silo-c/gdpr-account-erasure`, `DEP-296`).
+
+**State:** `main` at `0f2911c`. Production healthy (`/health` `200`).
+
+**Open PRs:** `silo-b/shops-osm-map` (draft), `BE#44` (draft), `BE#19` (draft). Silo G `release/redesign` untouched.
+
+**Blockers:** `trucycle-vision-staging` and Railway Staging `backend-api` still need `VISION_WORKER_SECRET` from owner (`DEP-314`).
+
+**Next 3 actions:**
+1. Complete CI + independent reviews on `silo-b/shops-osm-map` and `BE#44`.
+2. Merge `silo-b/shops-osm-map` and `BE#44` on Ade's named approval.
+3. Finish `DEP-314` staging secret check once Ade adds staging `VISION_WORKER_SECRET`.
+
+**Waiting on the owner:**
+- Named merge approval for `silo-b/shops-osm-map` and `BE#44`.
+- `VISION_WORKER_SECRET` on staging Cloudflare + Railway (`DEP-314`).
+
+---
+
 ## 2026-12-09 16:25 (UK) — Antigravity — silo H and Q
 
 **Linear:** DEP-290, DEP-304, DEP-305, DEP-302
@@ -122,28 +149,3 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 3. After FE#79 merges, add the required-checks rule on `release/redesign` (see the triggers table in `AGENTS.md`).
 
 **Waiting on the owner:** merge approval for each redesign PR; sign-off of each slice from its screenshots; the staging soak and the date of the release PR.
-
----
-
-## 2026-12-09 11:45 (UK) — Antigravity — silo A, C, and Q
-
-**Linear:** DEP-298, DEP-301, DEP-304, DEP-297, DEP-299, DEP-302, DEP-305
-
-**Done:**
-- Verified live anonymous + signed-in Silo Q checks on `36ac189` (`TC-018`, `TC-006`, `TC-007`, `TC-012`, `TC-013`, `TC-014` connect, `TC-015` spots, `TC-017` activation, `TC-023`, `TC-024`, `/listings`, `/collected`, `/handoff`, `TC-039`, `TC-046`, `TC-048`) and recorded evidence on Linear.
-- Opened inline inactive-account verification resend PR `silo-c/login-inline-resend` (`FE#80`, paired with backend `BE#41`).
-
-**State:** `main` at `36ac189`. Production healthy with `VITE_HANDOFF_V2=true`.
-
-**Open PRs:** `FE#80` (ready for merge approval), plus `BE#41`, `BE#42`, `BE#19` in `backend-api`. Silo G work on `release/redesign` left untouched.
-
-**Blockers:** Two-account live handoff awaits Edge claim of QA item from Chrome (`uiadedo59@gmail.com`).
-
-**Next 3 actions:**
-1. Merge approved auth-simplicity PRs after CI and independent review pass.
-2. Complete live two-account handoff (`qr` + `code` + `manual`) and `TC-014` messaging across Chrome and Edge.
-3. Close validated QA packages on Linear.
-
-**Waiting on the owner:**
-- Named merge approval for `FE#80`, `BE#41`, and `BE#42`.
-- Claim `"QA Handoff Test — do not claim"` in Edge (`ade.adedo@gmail.com`).
