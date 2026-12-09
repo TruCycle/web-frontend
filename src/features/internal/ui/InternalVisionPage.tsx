@@ -65,6 +65,15 @@ const PRESETS = [
   { icon: '🍽️', label: 'Household', prompt: 'Identify any household items or kitchenware visible. Assess material degradation and structural soundness.' },
 ]
 
+/** Status in words, so it is not told by the dot's colour and animation alone. */
+const statusWords: Record<StatusPulse, string> = {
+  idle: 'Ready',
+  running: 'Analysing',
+  success: 'Analysis complete',
+  error: 'Analysis failed',
+  warn: 'Analysis finished with warnings',
+}
+
 function pulseClass(s: StatusPulse) {
   if (s === 'running') return 'bg-tc-brand-track animate-ping'
   if (s === 'success') return 'bg-tc-brand-mint animate-pulse'
@@ -336,9 +345,10 @@ function VisionTool() {
               {/* Panel header */}
               <div className="mb-6 flex items-center justify-between border-b border-tc-brand-line pb-4">
                 <h2 className="flex items-center gap-2.5 text-lg font-semibold leading-6 text-tc-brand-ink">
-                  <span className={`inline-block h-2.5 w-2.5 rounded-full ${pulseClass(status)}`} />
+                  <span className={`inline-block h-2.5 w-2.5 rounded-full ${pulseClass(status)}`} aria-hidden="true" />
                   Analysis Results
                 </h2>
+                <span className="sr-only" role="status">{statusWords[status]}</span>
                 <span className="rounded-tc-sm border border-tc-brand-line bg-tc-brand-haze px-3 py-1 font-mono text-xs text-tc-brand-muted">
                   {latency} latency
                 </span>
