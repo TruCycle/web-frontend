@@ -3,6 +3,8 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createStagingBuildPlan, enforceStagingMetadata, isolationAttestation } from './build-staging.mjs'
+import { spaRouteInventory } from './spa-routes.mjs'
+import { getSpaRoute } from '../workers/staging-web/route-policy.js'
 
 function validEnvironment(overrides = {}) {
   return {
@@ -104,6 +106,18 @@ test('handoff v2 is off in staging unless STAGING_HANDOFF_V2 is exactly true, ne
     assert.equal(createStagingBuildPlan(validEnvironment({ STAGING_HANDOFF_V2: value })).environment.VITE_HANDOFF_V2, 'false')
   }
   assert.equal(createStagingBuildPlan(validEnvironment({ STAGING_HANDOFF_V2: 'true' })).environment.VITE_HANDOFF_V2, 'true')
+})
+
+test('the Worker serves /handoff as a page only in a staging build with handoff v2 on', () => {
+  const source = readFileSync(new URL('../src/app/routes/AppRoutes.tsx', import.meta.url), 'utf8')
+  const off = spaRouteInventory(source)
+  const on = spaRouteInventory(source, { handoff: true })
+  assert.equal(getSpaRoute('/handoff', off), null)
+  assert.deepEqual(getSpaRoute('/handoff', on), { status: 200 })
+  assert.deepEqual(on.filter((route) => route !== '/handoff'), off)
+  assert.deepEqual(on, [...on].sort())
+  // The build writes the inventory from the same value it gives Vite.
+  assert.match(readFileSync(new URL('./build-staging.mjs', import.meta.url), 'utf8'), /writeSpaRoutes\(plan\.root, \{ handoff: plan\.environment\.VITE_HANDOFF_V2 === 'true' \}\)/)
 })
 
 test('staging build has a separate output and no deploy command', () => {

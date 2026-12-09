@@ -108,7 +108,7 @@ export function createStagingBuildPlan(environment, root = repoRoot) {
 export function runStagingBuild(environment = process.env) {
   // Validate before running TypeScript/Vite or writing build output.
   const plan = createStagingBuildPlan(environment)
-  writeSpaRoutes(plan.root)
+  writeSpaRoutes(plan.root, { handoff: plan.environment.VITE_HANDOFF_V2 === 'true' })
   for (const command of plan.commands) {
     const result = spawnSync(process.execPath, command, {
       cwd: plan.root,

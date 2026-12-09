@@ -24,8 +24,15 @@ export function extractSpaRoutes(source) {
   return [...routes].sort()
 }
 
-export function writeSpaRoutes(root) {
-  const routes = extractSpaRoutes(readFileSync(path.join(root, 'src/app/routes/AppRoutes.tsx'), 'utf8'))
+// /handoff is registered outside AppRoutes.tsx (src/app/routes/handoffRoute.tsx) and only when
+// VITE_HANDOFF_V2 is on, so the inventory adds it only for a build with that flag on.
+export function spaRouteInventory(source, { handoff = false } = {}) {
+  const routes = extractSpaRoutes(source)
+  return handoff ? [...new Set([...routes, '/handoff'])].sort() : routes
+}
+
+export function writeSpaRoutes(root, options = {}) {
+  const routes = spaRouteInventory(readFileSync(path.join(root, 'src/app/routes/AppRoutes.tsx'), 'utf8'), options)
   writeFileSync(path.join(root, 'workers/staging-web/routes.generated.js'), '// Generated from AppRoutes.tsx by scripts/spa-routes.mjs.\nexport default ' + JSON.stringify(routes, null, 2) + '\n')
   return routes
 }
