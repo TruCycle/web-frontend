@@ -22,6 +22,31 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 ---
 
+## 2026-12-09 16:25 (UK) — Antigravity — silo H and Q
+
+**Linear:** DEP-290, DEP-304, DEP-305, DEP-302
+
+**Done:**
+- Verified Release 3 live handoff v2 PASS (`method = qr` and `method = code`) and `TC-014` live bidirectional messaging PASS on `42f44e2` / `3cb658f` (`DEP-304`, `DEP-305`).
+- Opened Silo H draft PR `silo-h/handoff-rescued-analytics` emitting `item_rescued` on confirmed `/handoff/complete` (`src/features/handoff/api/handoffApi.ts`) with tests.
+
+**State:** `main` at `42f44e2`. Production healthy with Release 3 flags on.
+
+**Open PRs:** New draft PR `silo-h/handoff-rescued-analytics`, plus `backend-api` `silo-f/governance-and-threat-model-records` and `BE#19`. Silo G `release/redesign` left untouched.
+
+**Blockers:** `VITE_APP_ENV=production` still needs owner confirmation before investor events go live.
+
+**Next 3 actions:**
+1. Merge approved Silo H and Silo F PRs after CI and independent review pass.
+2. Promote `imgrc` Vision Worker (`FE#28`) to close `DEP-314`.
+3. Close validated QA packages on Linear after owner confirms evidence table.
+
+**Waiting on the owner:**
+- Named merge approval for the Silo H and Silo F PRs once CI and review pass.
+- Decision on enabling `VITE_APP_ENV=production` and PostHog policy text publication.
+
+---
+
 ## 2026-12-09 13:15 (UK) — Claude (integration, owner's browser) — silo 0 and G
 
 **Linear:** DEP-310

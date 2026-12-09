@@ -1,5 +1,6 @@
 import { apiRequest } from '@/shared/lib/api/client'
 import { unwrapApiData } from '@/shared/lib/api/envelope'
+import { beginInvestorAction } from '@/shared/lib/analytics/posthogAnalytics'
 import { markHandoffUnavailable } from '../lib/handoffAvailability'
 import { classifyHandoffError, HandoffResponseError } from '../lib/handoffErrors'
 import { isCompleteHandoffCode } from '../lib/handoffCode'
@@ -70,10 +71,15 @@ export function completeHandoff(request: HandoffCompleteRequest): Promise<Handof
   const key = 'token' in request ? 't:' + request.token : 'c:' + request.itemId + ':' + request.code
   const existing = inFlight.get(key)
   if (existing) return existing
+  const capture = beginInvestorAction()
   const pending = apiRequest<unknown, ReturnType<typeof handoffRequestBody>>('/handoff/complete', {
     method: 'POST',
     body: handoffRequestBody(request),
-  }).then(parseHandoffCompletion, noteUnavailable)
+  }).then((response) => {
+    const completed = parseHandoffCompletion(response)
+    capture('item_rescued', { item_id: completed.itemId, source: 'listing', category: null, weight_kg: null, via_shop: false })
+    return completed
+  }, noteUnavailable)
   inFlight.set(key, pending)
   const release = () => { if (inFlight.get(key) === pending) inFlight.delete(key) }
   pending.then(release, release)
