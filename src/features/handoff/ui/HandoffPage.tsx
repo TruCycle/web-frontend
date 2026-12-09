@@ -124,15 +124,15 @@ export default function HandoffPage() {
 
 function HandoffScreen({ title, body, children }: { readonly title: string; readonly body: string; readonly children?: ReactNode }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-tc-app-canvas px-4 py-10">
-      <section className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 text-center shadow-sm" aria-live="polite">
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        <p className="text-sm leading-6 text-slate-600">{body}</p>
+    <main className="flex min-h-screen items-center justify-center bg-tc-brand-haze px-4 py-10">
+      <section className="w-full max-w-md space-y-4 rounded-tc-xl border border-tc-brand-line bg-white p-6 text-center shadow-tc-card sm:p-8" aria-live="polite">
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-tc-brand-ink">{title}</h1>
+        <p className="text-sm leading-6 text-tc-brand-body">{body}</p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           {children}
           <Link
             to="/collected"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-3 text-md font-medium text-tc-app-secondary ring-1 ring-tc-action-secondaryRing hover:bg-slate-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-tc-md border border-tc-brand-control bg-white px-4 py-3 text-sm font-semibold text-tc-brand-deep hover:bg-tc-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tc-brand-deep"
           >
             My Selected Items
           </Link>

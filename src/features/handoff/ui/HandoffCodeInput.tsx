@@ -16,14 +16,14 @@ export function HandoffCodeInput({ value, onChange, disabled = false, ref, error
   const hintId = useId()
   return (
     <div className="space-y-2">
-      <label htmlFor={inputId} className="text-sm font-semibold text-slate-700">
+      <label htmlFor={inputId} className="text-sm font-semibold text-tc-brand-ink">
         6-character code
       </label>
       <input
         ref={ref}
         id={inputId}
         type="text"
-        className="h-14 w-full rounded-xl border border-slate-200 bg-white px-3 text-center font-mono text-2xl font-bold uppercase tracking-[0.3em] text-slate-900 outline-none focus:border-tc-app-primary focus:ring-4 focus:ring-tc-app-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100"
+        className="h-14 w-full rounded-tc-md border border-tc-brand-control bg-white px-3 text-center font-mono text-2xl font-bold uppercase tracking-[0.3em] text-tc-brand-ink outline-none placeholder:text-tc-brand-muted focus:border-tc-brand-deep focus:ring-2 focus:ring-tc-brand-mint disabled:cursor-not-allowed disabled:bg-tc-brand-soft"
         value={value}
         disabled={disabled}
         inputMode="text"
@@ -36,7 +36,7 @@ export function HandoffCodeInput({ value, onChange, disabled = false, ref, error
         placeholder="ABC234"
         onChange={(event) => onChange(normalizeHandoffCodeInput(event.currentTarget.value))}
       />
-      <p id={hintId} className="text-xs leading-5 text-slate-500">
+      <p id={hintId} className="text-xs leading-5 text-tc-brand-muted">
         Use the code on the donor&apos;s screen. Codes never use 0, O, 1 or I.
       </p>
     </div>
