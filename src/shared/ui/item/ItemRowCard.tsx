@@ -73,7 +73,7 @@ export function ItemRowCard({
         </div>
       </div>
 
-      {actions ? <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">{actions}</div> : null}
     </div>
   )
 }
