@@ -1,14 +1,14 @@
 name: Redesign checks
 
-# Checks for pull requests into release/redesign. Make "Restyle guard" and
-# "Palette check" required on that branch in the repository's branch rules.
-# After the redesign reaches main, add main to the palette check's branches.
+# Palette check: runs on pull requests into main and release/redesign, so no
+# old palette class comes back after the redesign. Make it required on main.
+# Restyle guard: runs only on pull requests into release/redesign.
 on:
   pull_request:
-    branches: [release/redesign]
+    branches: [main, release/redesign]
     types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
-    branches: [release/redesign]
+    branches: [main, release/redesign]
 
 permissions:
   contents: read
@@ -31,10 +31,11 @@ jobs:
 
   restyle-guard:
     name: Restyle guard
-    # Compares only this pull request's own change with its base branch.
+    # Pull requests into release/redesign only. Compares only this pull
+    # request's own change with its base branch.
     # A pull request that changes behaviour on purpose gets the `not-restyle`
     # label; the job is then skipped, which counts as passing.
-    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'not-restyle')
+    if: github.event_name == 'pull_request' && github.base_ref == 'release/redesign' && !contains(github.event.pull_request.labels.*.name, 'not-restyle')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
