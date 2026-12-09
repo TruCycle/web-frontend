@@ -142,10 +142,10 @@ export default function PartnerConsolePage() {
             <thead>
               <tr className="border-b border-tc-brand-line text-xs uppercase tracking-wide text-tc-brand-muted">
                 <th className="min-w-[220px] whitespace-nowrap px-4 py-3 font-semibold">Item Name</th>
-                <th className="whitespace-nowrap px-4 py-3 font-semibold">Date Listed</th>
-                <th className="whitespace-nowrap px-4 py-3 font-semibold">Category</th>
-                <th className="whitespace-nowrap px-4 py-3 font-semibold">Date Collected</th>
-                <th className="whitespace-nowrap px-4 py-3 font-semibold">Status</th>
+                <th className="px-4 py-3 font-semibold">Date Listed</th>
+                <th className="px-4 py-3 font-semibold">Category</th>
+                <th className="px-4 py-3 font-semibold">Date Collected</th>
+                <th className="px-4 py-3 font-semibold">Status</th>
               </tr>
             </thead>
             <tbody>
