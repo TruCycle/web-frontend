@@ -607,7 +607,7 @@ export default function PostFoundItemPage() {
       return (
         <section className="mx-auto flex max-w-lg flex-col gap-4 p-5">
           {previewUrl ? <img src={previewUrl} alt="Your captured item" className="max-h-[55dvh] w-full rounded-2xl object-contain" /> : null}
-          <p role="status" className="text-sm text-slate-700">
+          <p role="status" className="text-sm text-tc-brand-body">
             {isUploadingImage ? 'Retrying photo upload…' : 'Photo upload failed. Try again or take another photo.'}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -952,7 +952,7 @@ export default function PostFoundItemPage() {
                 <p className="text-[13px] leading-5 text-tc-brand-muted">
                   Selected profile: {selectedCatalogEntry.item} · typical weight {selectedCatalogEntry.typicalWeightKg} kg
                 </p>
-              ) : <p className="text-sm text-slate-500">Choose the profile that best matches your item.</p>}
+              ) : <p className="text-sm text-tc-brand-muted">Choose the profile that best matches your item.</p>}
             </div>
 
             <label className="block space-y-2">

@@ -950,7 +950,7 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
                 aria-describedby={postcodeError ? 'list-item-postcode-error' : undefined}
               />
               {postcodeError ? (
-                <p id="list-item-postcode-error" role="alert" className="text-sm text-rose-600">{postcodeError}</p>
+                <p id="list-item-postcode-error" role="alert" className="text-sm text-tc-brand-danger">{postcodeError}</p>
               ) : null}
             </div>
           ) : (
