@@ -1,0 +1,51 @@
+name: Redesign checks
+
+# Checks for pull requests into release/redesign. Make "Restyle guard" and
+# "Palette check" required on that branch in the repository's branch rules.
+# After the redesign reaches main, add main to the palette check's branches.
+on:
+  pull_request:
+    branches: [release/redesign]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [release/redesign]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: redesign-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  palette:
+    name: Palette check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: node tools/palette-check.mjs
+
+  restyle-guard:
+    name: Restyle guard
+    # Compares only this pull request's own change with its base branch.
+    # A pull request that changes behaviour on purpose gets the `not-restyle`
+    # label; the job is then skipped, which counts as passing.
+    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'not-restyle')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The pull request's merge commit and its first parent, the base it was built on.
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm install --global npm@11.16.0 --ignore-scripts --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node tools/restyle-guard.mjs --base HEAD^1
