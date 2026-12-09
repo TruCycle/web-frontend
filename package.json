@@ -40,6 +40,7 @@
     "test:partner-panel-phone": "node --test scripts/partner-panel-phone.test.mjs",
     "test:list-item-labels": "node --test scripts/list-item-labels.test.mjs",
     "test:google-signin": "node --test scripts/google-signin.test.mjs",
+    "test:login-recovery": "node --test scripts/login-recovery.test.mjs",
     "test:code-field-focus": "node --test scripts/code-field-focus.test.mjs",
     "test:actions": "node --test scripts/pinned-actions.test.mjs",
     "test:auth-showcase": "node --test scripts/auth-showcase.test.mjs",
