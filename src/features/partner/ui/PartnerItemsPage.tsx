@@ -155,8 +155,8 @@ export default function PartnerItemsPage() {
           <table className="w-full min-w-[860px] text-left">
             <thead>
               <tr className="border-b border-tc-brand-line text-xs uppercase tracking-wide text-tc-brand-muted">
-                <th className="min-w-[170px] whitespace-nowrap px-2.5 py-3 font-semibold">Item</th>
-                <th className="min-w-[130px] whitespace-nowrap px-2.5 py-3 font-semibold">Shop</th>
+                <th className="min-w-[150px] whitespace-nowrap px-2.5 py-3 font-semibold">Item</th>
+                <th className="min-w-[120px] whitespace-nowrap px-2.5 py-3 font-semibold">Shop</th>
                 <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Category</th>
                 <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Pickup</th>
                 <th className="whitespace-nowrap px-2.5 py-3 font-semibold">Status</th>
