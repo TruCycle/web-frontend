@@ -22,6 +22,31 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 ---
 
+## 2026-12-09 11:50 (UK) — Claude (integration, owner's browser) — silo 0 and G
+
+**Linear:** DEP-310 (redesign), DEP-290 (tracker)
+
+**Done:**
+- Opened the 15 redesign PRs as drafts, FE#65 to FE#79, from the v8 texts (`redesign-PR-texts-v8.zip` in Drive). All have `silo:G`; no footers.
+- Created the label `not-restyle` and added it to FE#72, FE#73, FE#75, FE#77 and FE#79.
+- Cloudflare `trucycle-web-staging`: production branch changed from `staging/release-3` to `release/redesign`. Build variables and Access unchanged. No build ran yet.
+- Wrote the redesign merge rules and triggers into `AGENTS.md` (section 6, "Redesign release").
+
+**State:** `main` at `36ac189`; `release/redesign` equal to `main`. Production healthy; Release 3 flags on.
+
+**Open PRs:** FE#65 to FE#79 (drafts, not reviewed on GitHub; each passed its own gate and an independent review in the builder session). BE#19 waits for the owner's decision.
+
+**Blockers:** none.
+
+**Next 3 actions:**
+1. Merge FE#65 (G1) into `release/redesign` when the owner says so. Then change FE#66's base to `release/redesign`, and go on in the order in `AGENTS.md`.
+2. After each merge, check the staging build on Cloudflare and the page at 390 px and 1280 px.
+3. After FE#79 merges, add the required-checks rule on `release/redesign` (see the triggers table in `AGENTS.md`).
+
+**Waiting on the owner:** merge approval for each redesign PR; sign-off of each slice from its screenshots; the staging soak and the date of the release PR.
+
+---
+
 ## 2026-12-08 16:45 (UK) — Claude (integration, owner's browser) — silo 0 and A
 
 **Linear:** DEP-304 (Release 3), DEP-301 (rate limits), DEP-290 (tracker)
