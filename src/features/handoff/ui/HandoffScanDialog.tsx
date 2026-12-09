@@ -170,8 +170,8 @@ function HandoffScanBody({ itemId, itemTitle, onClose, onCompleted }: {
       {mode === 'camera' && isSubmitting ? <p role="status" className="text-sm text-tc-brand-body">Completing handoff…</p> : null}
 
       {failure ? (
-        <div id={failureId} role="alert" className="rounded-tc-md border border-tc-brand-dangerLine bg-tc-brand-dangerSoft p-4 text-sm text-tc-brand-ink">
-          <p className="font-semibold text-tc-brand-danger">{failure.title}</p>
+        <div id={failureId} role="alert" className={failure.tone === 'neutral' ? 'rounded-tc-md border border-tc-brand-line bg-tc-brand-soft p-4 text-sm text-tc-brand-body' : 'rounded-tc-md border border-tc-brand-dangerLine bg-tc-brand-dangerSoft p-4 text-sm text-tc-brand-ink'}>
+          <p className={failure.tone === 'neutral' ? 'font-semibold text-tc-brand-ink' : 'font-semibold text-tc-brand-danger'}>{failure.title}</p>
           <p className="mt-1">{failure.body}</p>
         </div>
       ) : null}
