@@ -22,6 +22,32 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 ---
 
+## 2026-12-09 16:15 (UK) — Claude (silo G, with integration notes) — silo G
+
+**Linear:** DEP-310
+
+**Done:**
+- FE#82 merged into `release/redesign` at `4223c8d` (branch `silo-g/staging-handoff-route`, commits `7a279be` and `6ef1e81`).
+- Problem: on staging, `/handoff` showed the handoff page but the Worker answered HTTP 404. The Worker's route list (`workers/staging-web/routes.generated.js`) is generated from `AppRoutes.tsx`. `/handoff` is registered in `src/app/routes/handoffRoute.tsx` only when `VITE_HANDOFF_V2` is on.
+- Fix: `scripts/build-staging.mjs` now writes the route list with `/handoff` added only when the staging build has handoff v2 on (`STAGING_HANDOFF_V2=true`). The committed list is unchanged. With the flag off, `/handoff` still answers 404. A local build with the flag on prints a warning not to commit `routes.generated.js`.
+- Checks on FE#82: Palette check passed. Restyle guard skipped (label `not-restyle`).
+- Silo F (Cloudflare, production zone): SSL mode stays Full, not Full (Strict), because Railway's docs say not to use Full (Strict). Always Use HTTPS is on: http now answers 301 to https. HSTS is on: max-age 1 month, no includeSubDomains, no preload, nosniff on. www, apex, api and blog all return 200 with the header. Release 3 monitoring: `request_rate_counter` normal, no lockouts.
+
+**State:** `main` at `42f44e2`; `release/redesign` at `4223c8d`. Production healthy; HTTPS redirect and HSTS now on. Flags unchanged.
+
+**Open PRs:** none from this session. FE#82 is merged.
+
+**Blockers:** none.
+
+**Next 3 actions:**
+1. Integration: check `/handoff` = 200 and `/handof` = 404 on staging once the staging Worker rebuilds.
+2. Staging check by Ade on 390 px and 1280 px for 1 to 2 days. Meanwhile, finish the branch that syncs `main` (FE#80, FE#81) into `release/redesign`. It is needed because FE#80 changed `LoginPage.tsx` on `main`, and that conflicts with the redesign.
+3. After the release PR merges: merge the post-release branch (palette check on `main`; remove the redesign release rules from `AGENTS.md` section 6). Not before.
+
+**Waiting on the owner:** confirm the Cloudflare build command for `trucycle-web-staging` is `npm run build:staging`, not plain `vite build`. Staging sign-off.
+
+---
+
 ## 2026-12-09 13:15 (UK) — Claude (integration, owner's browser) — silo 0 and G
 
 **Linear:** DEP-310
