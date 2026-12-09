@@ -417,6 +417,20 @@ test('no screen shows a status code, JSON or raw error text', () => {
   assert.match(handoffFailureMessage('expired-or-used', 'collector', { afterUncertainAttempt: true }).title, /may already be complete/)
 })
 
+test('outcomes that are not errors use the neutral tone', () => {
+  const { handoffFailureMessage } = harness().load('src/features/handoff/lib/handoffCopy.ts')
+  const tone = (failure, context, afterUncertainAttempt = false) => handoffFailureMessage(failure, context, { afterUncertainAttempt }).tone
+  for (const context of ['donor', 'collector']) {
+    assert.equal(tone('unavailable', context), 'neutral')
+    assert.equal(tone('retry', context), 'neutral')
+    for (const failure of ['invalid-request', 'wrong-account', 'not-found', 'conflict', 'rate-limited', 'error']) assert.equal(tone(failure, context), undefined)
+  }
+  assert.equal(tone('expired-or-used', 'collector', true), 'neutral')
+  assert.equal(tone('expired-or-used', 'collector', false), undefined)
+  assert.equal(tone('timeout', 'collector'), 'neutral')
+  assert.equal(tone('timeout', 'donor'), undefined)
+})
+
 test('countdown formatting', () => {
   const { formatHandoffCountdown } = harness().load('src/features/handoff/lib/handoffCopy.ts')
   assert.equal(formatHandoffCountdown(300_000), '5:00')

@@ -69,43 +69,43 @@ function HandoffCodeBody({ itemId, itemTitle, onClose }: { readonly itemId: stri
   return (
     <div className="flex flex-col gap-5 p-6 sm:p-7">
       <div className="pr-9">
-        <h2 className="text-xl font-bold text-slate-900">Handoff code</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          When you hand over <span className="font-medium">{itemTitle}</span>, let the collector scan this QR code or type the code.
+        <h2 className="text-xl font-semibold tracking-[-0.015em] text-tc-brand-ink">Handoff code</h2>
+        <p className="mt-1 text-sm leading-6 text-tc-brand-body">
+          When you hand over <span className="font-semibold text-tc-brand-ink">{itemTitle}</span>, let the collector scan this QR code or type the code.
         </p>
       </div>
 
       {state.phase === 'loading' ? (
-        <p role="status" className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">
+        <p role="status" className="rounded-tc-md border border-tc-brand-line bg-tc-brand-soft p-4 text-sm text-tc-brand-body">
           Making a handoff code…
         </p>
       ) : null}
 
       {failure ? (
-        <div role="alert" className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">
-          <p className="font-semibold text-slate-900">{failure.title}</p>
+        <div role="alert" className={failure.tone === 'neutral' ? 'rounded-tc-md border border-tc-brand-line bg-tc-brand-soft p-4 text-sm text-tc-brand-body' : 'rounded-tc-md border border-tc-brand-dangerLine bg-tc-brand-dangerSoft p-4 text-sm text-tc-brand-ink'}>
+          <p className={failure.tone === 'neutral' ? 'font-semibold text-tc-brand-ink' : 'font-semibold text-tc-brand-danger'}>{failure.title}</p>
           <p className="mt-1">{failure.body}</p>
         </div>
       ) : null}
 
       {token && qrImage ? (
         <div className="space-y-4">
-          <div className={'rounded-xl border border-slate-200 bg-white p-4' + (isExpired ? ' opacity-40' : '')}>
+          <div className={'rounded-tc-lg border border-tc-brand-line bg-white p-4 shadow-tc-card' + (isExpired ? ' opacity-40' : '')}>
             <img
               src={qrImage}
               alt={`Handoff QR code for ${itemTitle}`}
-              className="mx-auto aspect-square w-full max-w-[300px] rounded-lg object-contain"
+              className="mx-auto aspect-square w-full max-w-[300px] rounded-tc-sm object-contain"
             />
           </div>
           <div className="text-center">
-            <p className="text-sm text-slate-500">Or type this code</p>
+            <p className="text-sm font-medium text-tc-brand-muted">Or type this code</p>
             <p
-              className={'mt-1 font-mono text-4xl font-bold tracking-[0.3em] text-slate-900' + (isExpired ? ' line-through opacity-40' : '')}
+              className={'mt-2 inline-block rounded-tc-md py-2 pl-5 pr-3 font-mono text-4xl font-bold tracking-[0.3em]' + (isExpired ? ' bg-tc-brand-soft text-tc-brand-muted line-through' : ' bg-tc-brand-deep text-tc-brand-mint')}
               aria-label={`Handoff code ${token.code.split('').join(' ')}`}
             >
               {token.code}
             </p>
-            <p className="mt-2 text-sm text-slate-500" role="timer" aria-live="off">
+            <p className="mt-3 text-sm text-tc-brand-muted" role="timer" aria-live="off">
               {isExpired ? 'This code has expired. Tap New code.' : `Expires in ${formatHandoffCountdown(remainingMs)}`}
             </p>
           </div>

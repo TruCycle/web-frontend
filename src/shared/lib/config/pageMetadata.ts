@@ -79,8 +79,8 @@ export function applyPageMetadata(document: Document, options: PageMetaOptions, 
     link('canonical', canonical); link('alternate', canonical)
     meta('property', 'og:url', canonical)
     for (const [key, value] of Object.entries({ title, description, image, type: ogType, site_name: BRAND_NAME, locale: 'en_GB' })) meta('property', `og:${key}`, value)
-    meta('property', 'og:image:width', ogImage === DEFAULT_OG_IMAGE ? '512' : null)
-    meta('property', 'og:image:height', ogImage === DEFAULT_OG_IMAGE ? '512' : null)
+    meta('property', 'og:image:width', ogImage === DEFAULT_OG_IMAGE ? '1200' : null)
+    meta('property', 'og:image:height', ogImage === DEFAULT_OG_IMAGE ? '630' : null)
     for (const [key, value] of Object.entries({ card: 'summary_large_image', title, description, image })) meta('name', `twitter:${key}`, value)
   }
   render()

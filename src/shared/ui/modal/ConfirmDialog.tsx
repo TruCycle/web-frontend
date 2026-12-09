@@ -47,8 +47,8 @@ export function ConfirmDialog({
       ariaDescribedBy={messageId}
     >
       <div className="space-y-4 p-6">
-        <h2 className="text-xl font-bold text-slate-900">{title}</h2>
-        <p id={messageId} className="text-sm leading-6 text-slate-600">{message}</p>
+        <h2 className="text-xl font-bold text-tc-brand-ink">{title}</h2>
+        <p id={messageId} className="text-sm leading-6 text-tc-brand-body">{message}</p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={onCancel} disabled={isConfirming}>Cancel</Button>
           <Button variant="danger" onClick={onConfirm} disabled={isConfirming}>{confirmLabel}</Button>

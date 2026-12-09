@@ -134,35 +134,35 @@ export default function LoginPage() {
         </p>
       }
     >
-      {needsSignIn && <p role="status" className="mt-4 text-sm">Sign in to continue to your page.</p>}
-      {signOutNotice && <div className="mt-4 rounded-lg border border-slate-300 p-3 text-sm">
+      {needsSignIn && <p role="status" className="mt-4 text-sm leading-5 text-tc-brand-body">Sign in to continue to your page.</p>}
+      {signOutNotice && <div className="mt-4 rounded-tc-md border border-tc-brand-mintLine bg-tc-brand-mintSoft px-3.5 py-3 text-sm leading-5 text-tc-brand-ink">
         <p role="status">{signOutNotice}</p>
-        {canRetryServerSignOut && retryServerSignOut && <button type="button" className="mt-2 min-h-11 underline" onClick={() => void retryServerSignOut()}>Retry server sign-out</button>}
+        {canRetryServerSignOut && retryServerSignOut && <button type="button" className="mt-2 min-h-11 font-semibold text-tc-brand-deep underline underline-offset-4 hover:text-black" onClick={() => void retryServerSignOut()}>Retry server sign-out</button>}
       </div>}
       {inactiveEmail && (
-        <div role="status" className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-slate-900">
+        <div role="status" className="mt-4 rounded-tc-md border border-tc-brand-line bg-tc-brand-soft px-3.5 py-3 text-sm leading-5 text-tc-brand-ink">
           <p className="m-0 font-medium">Your email is not verified yet.</p>
           <button
             type="button"
-            className="mt-2 min-h-11 font-semibold underline disabled:opacity-60"
+            className="mt-2 min-h-11 font-semibold text-tc-brand-deep underline underline-offset-4 hover:text-black disabled:opacity-60"
             disabled={resendState === 'sending'}
             onClick={() => void onResendVerification()}
           >
             {resendState === 'sending' ? 'Sending verification email...' : `Send a new verification email to ${inactiveEmail}`}
           </button>
           {resendState === 'sent' && (
-            <p className="mt-2 mb-0 text-xs text-slate-700">
+            <p className="mt-2 mb-0 text-xs text-tc-brand-body">
               Verification email requested for {inactiveEmail}. Check your inbox and spam folder.
             </p>
           )}
           {resendState === 'error' && (
-            <p className="mt-2 mb-0 text-xs text-rose-700">
+            <p className="mt-2 mb-0 text-xs text-tc-brand-danger">
               Could not request verification right now. Please try again shortly.
             </p>
           )}
         </div>
       )}
-      <form className="mt-8 grid gap-4" onSubmit={onSubmit}>
+      <form className="mt-6 grid gap-4" onSubmit={onSubmit}>
         <label className={authFieldClassName}>
           <span className={authLabelClassName}>Email Address</span>
           <input
@@ -182,7 +182,7 @@ export default function LoginPage() {
           <div className="relative">
             <input
               autoComplete="current-password"
-              className={classNames(authInputClassName, 'pr-11')}
+              className={classNames(authInputClassName, 'pr-12')}
               minLength={8}
               name="password"
               onChange={(event) => onInputChange('password', event)}
@@ -211,7 +211,7 @@ export default function LoginPage() {
             onChange={onKeepLoggedInChange}
           />
           <Link
-            className={classNames('inline-flex min-h-11 items-center bg-transparent p-0 hover:underline', authInlineMetaClassName)}
+            className={classNames('inline-flex min-h-11 items-center bg-transparent p-0 font-semibold text-tc-brand-deep underline underline-offset-4 hover:text-black', authInlineMetaClassName)}
             to="/reset-password"
           >
             Forgot password?
