@@ -102,7 +102,7 @@ export default function SettingsPage() {
               'rounded-md px-4 py-3 text-sm font-medium capitalize transition',
               activeTab === tab
                 ? 'bg-white text-slate-900'
-                : 'text-[#22222299] hover:bg-slate-100 hover:text-slate-800',
+                : 'text-tc-brand-muted hover:bg-slate-100 hover:text-slate-800',
             )}
             onClick={() => setActiveTab(tab)}
           >
