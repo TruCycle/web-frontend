@@ -22,17 +22,69 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 ---
 
+## 2026-12-09 13:15 (UK) — Claude (integration, owner's browser) — silo 0 and G
+
+**Linear:** DEP-310
+
+**Done:**
+- Merged all 15 redesign PRs into `release/redesign` in the set order, with merge commits, retargeting each to `release/redesign` first. Tip: `ddb2bd3` (59 commits ahead of `main`, 0 behind).
+- The builder session ran the full gate after each merge batch: PASS at every tip.
+- Added `not-restyle` to FE#70 (G7), as the session asked.
+- Push checks on `ddb2bd3`: Palette check PASS, checks PASS, Cloudflare staging build PASS (includes `test:staging` and `test:consent`). Staging now serves the redesign.
+
+**State:** `main` at `36ac189`, production unchanged. Staging builds `release/redesign`.
+
+**Open PRs:** FE#81 (this docs PR, draft). BE#19 waits for the owner.
+
+**Blockers:** none.
+
+**Branch rule (added 9 Dec, after the owner's passkey):** `release/redesign` is protected. Required status checks: **Palette check** and **Restyle guard**. Not required: up-to-date branches, reviews.
+
+**Next 3 actions:**
+1. Staging soak: owner and silo Q check the redesign on staging (390 px and 1280 px, main flows).
+2. After the soak: open the release PR `release/redesign` → `main` from `PR-release.md` (v9 texts); production merge needs the owner's approval by name.
+3. After the release PR merges: do the triggers in `AGENTS.md` section 6.
+
+**Waiting on the owner:** soak sign-off; date for the release PR.
+
+---
+
+## 2026-12-09 11:50 (UK) — Claude (integration, owner's browser) — silo 0 and G
+
+**Linear:** DEP-310 (redesign), DEP-290 (tracker)
+
+**Done:**
+- Opened the 15 redesign PRs as drafts, FE#65 to FE#79, from the v8 texts (`redesign-PR-texts-v8.zip` in Drive). All have `silo:G`; no footers.
+- Created the label `not-restyle` and added it to FE#72, FE#73, FE#75, FE#77 and FE#79.
+- Cloudflare `trucycle-web-staging`: production branch changed from `staging/release-3` to `release/redesign`. Build variables and Access unchanged. No build ran yet.
+- Wrote the redesign merge rules and triggers into `AGENTS.md` (section 6, "Redesign release").
+
+**State:** `main` at `36ac189`; `release/redesign` equal to `main`. Production healthy; Release 3 flags on.
+
+**Open PRs:** FE#65 to FE#79 (drafts, not reviewed on GitHub; each passed its own gate and an independent review in the builder session). BE#19 waits for the owner's decision.
+
+**Blockers:** none.
+
+**Next 3 actions:**
+1. Merge FE#65 (G1) into `release/redesign` when the owner says so. Then change FE#66's base to `release/redesign`, and go on in the order in `AGENTS.md`.
+2. After each merge, check the staging build on Cloudflare and the page at 390 px and 1280 px.
+3. After FE#79 merges, add the required-checks rule on `release/redesign` (see the triggers table in `AGENTS.md`).
+
+**Waiting on the owner:** merge approval for each redesign PR; sign-off of each slice from its screenshots; the staging soak and the date of the release PR.
+
+---
+
 ## 2026-12-09 11:45 (UK) — Antigravity — silo A, C, and Q
 
 **Linear:** DEP-298, DEP-301, DEP-304, DEP-297, DEP-299, DEP-302, DEP-305
 
 **Done:**
 - Verified live anonymous + signed-in Silo Q checks on `36ac189` (`TC-018`, `TC-006`, `TC-007`, `TC-012`, `TC-013`, `TC-014` connect, `TC-015` spots, `TC-017` activation, `TC-023`, `TC-024`, `/listings`, `/collected`, `/handoff`, `TC-039`, `TC-046`, `TC-048`) and recorded evidence on Linear.
-- Opened inline inactive-account verification resend draft PR `silo-c/login-inline-resend` (paired with backend `silo-c/simplify-pending-recovery`).
+- Opened inline inactive-account verification resend PR `silo-c/login-inline-resend` (`FE#80`, paired with backend `BE#41`).
 
 **State:** `main` at `36ac189`. Production healthy with `VITE_HANDOFF_V2=true`.
 
-**Open PRs:** New draft PR for `silo-c/login-inline-resend` (plus `BE#41` and `BE#42` in `backend-api`). Silo G work on `release/redesign` left untouched.
+**Open PRs:** `FE#80` (ready for merge approval), plus `BE#41`, `BE#42`, `BE#19` in `backend-api`. Silo G work on `release/redesign` left untouched.
 
 **Blockers:** Two-account live handoff awaits Edge claim of QA item from Chrome (`uiadedo59@gmail.com`).
 
@@ -42,8 +94,10 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 3. Close validated QA packages on Linear.
 
 **Waiting on the owner:**
-- Named merge approval for the new draft PRs once CI and review are green.
+- Named merge approval for `FE#80`, `BE#41`, and `BE#42`.
 - Claim `"QA Handoff Test — do not claim"` in Edge (`ade.adedo@gmail.com`).
+
+---
 
 ## 2026-12-08 16:45 (UK) — Claude (integration, owner's browser) — silo 0 and A
 
