@@ -140,6 +140,7 @@ function AccountShell({ children }: AppShellProps) {
     isPartnerUser &&
     location.pathname.startsWith('/partner')
   const isFoundItemsPostRoute = location.pathname === '/found-items/post'
+  const showIntentFab = !isFoundItemsPostRoute && !isPartnerArea
   const profileShopAction = isPartnerUser
     ? isPartnerArea
       ? { label: 'Back to Marketplace', path: '/dashboard' }
@@ -567,13 +568,15 @@ function AccountShell({ children }: AppShellProps) {
           id="main-content"
           tabIndex={-1}
           className={classNames(
-            'min-h-0 flex-1 overflow-y-auto px-8 pb-8 pt-6 lg:pr-24 lg:pt-8 max-md:px-4 max-md:pb-6',
-            isFoundItemsPostRoute && 'max-md:px-0 max-md:pb-0 max-md:pt-0 lg:!pr-8',
+            'min-h-0 flex-1 overflow-y-auto px-8 pb-8 pt-6 lg:pt-8 max-md:px-4 max-md:pb-6',
+            // The wider right gutter keeps content clear of the floating action buttons, so pages without them use the normal gutter.
+            showIntentFab && 'lg:pr-24',
+            isFoundItemsPostRoute && 'max-md:px-0 max-md:pb-0 max-md:pt-0',
           )}
         >
           {children}
         </main>
-        {!isFoundItemsPostRoute && !isPartnerArea && <IntentFab />}
+        {showIntentFab && <IntentFab />}
       </div>
     </div>
   )
