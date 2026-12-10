@@ -60,11 +60,13 @@ export function createStagingBuildPlan(environment, root = repoRoot) {
   }
   const mediaCloud = environment.STAGING_CLOUDINARY_CLOUD_NAME?.trim() || ''
   const mediaPreset = environment.STAGING_CLOUDINARY_UPLOAD_PRESET?.trim() || ''
-  if ((mediaCloud || mediaPreset) && (
+  const mediaFolder = environment.STAGING_CLOUDINARY_FOLDER?.trim() || ''
+  if ((mediaCloud || mediaPreset || mediaFolder) && (
     environment.STAGING_CLOUDINARY_ISOLATION_CONFIRMED !== isolationAttestation ||
-    !/^[a-z0-9_-]+$/i.test(mediaCloud) || !/^[a-z0-9_-]+$/i.test(mediaPreset)
+    !/^[a-z0-9_-]+$/i.test(mediaCloud) || !/^[a-z0-9_-]+$/i.test(mediaPreset) ||
+    (mediaFolder && (mediaFolder.includes('..') || mediaFolder.startsWith('/') || mediaFolder.endsWith('/') || !/^[a-z0-9/_-]+$/i.test(mediaFolder)))
   )) {
-    throw Error('Cloudinary requires a verified separate staging cloud and a valid upload preset.')
+    throw Error('Cloudinary requires a verified separate staging cloud, valid upload preset and optional folder.')
   }
 
   // Remove inherited browser variables, including unknown future VITE_* keys.
@@ -79,7 +81,7 @@ export function createStagingBuildPlan(environment, root = repoRoot) {
     VITE_DEFAULT_SEARCH_POSTCODE: '',
     VITE_CLOUDINARY_CLOUD_NAME: mediaCloud,
     VITE_CLOUDINARY_UPLOAD_PRESET: mediaPreset,
-    VITE_CLOUDINARY_FOLDER: '',
+    VITE_CLOUDINARY_FOLDER: mediaFolder,
     VITE_GA_MEASUREMENT_ID: '',
     VITE_META_PIXEL_ID: '',
     VITE_ENABLE_META_PIXEL_SDK: 'false',

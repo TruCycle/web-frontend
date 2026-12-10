@@ -162,17 +162,21 @@ test('Cloudinary is enabled only with both explicit staging values and independe
   const media = {
     STAGING_CLOUDINARY_CLOUD_NAME: 'qa-media-cloud',
     STAGING_CLOUDINARY_UPLOAD_PRESET: 'staging_listing_images',
+    STAGING_CLOUDINARY_FOLDER: 'trucycle/staging',
     STAGING_CLOUDINARY_ISOLATION_CONFIRMED: isolationAttestation,
   }
-  const build = createStagingBuildPlan(validEnvironment({ ...media, VITE_CLOUDINARY_UPLOAD_PRESET: 'prod' }))
+  const build = createStagingBuildPlan(validEnvironment({ ...media, VITE_CLOUDINARY_UPLOAD_PRESET: 'prod', VITE_CLOUDINARY_FOLDER: 'prod-folder' }))
   assert.equal(build.environment.VITE_CLOUDINARY_CLOUD_NAME, 'qa-media-cloud')
   assert.equal(build.environment.VITE_CLOUDINARY_UPLOAD_PRESET, 'staging_listing_images')
+  assert.equal(build.environment.VITE_CLOUDINARY_FOLDER, 'trucycle/staging')
   for (const change of [
     { STAGING_CLOUDINARY_ISOLATION_CONFIRMED: '' },
     { STAGING_CLOUDINARY_CLOUD_NAME: '' },
     { STAGING_CLOUDINARY_CLOUD_NAME: 'https://example.test' },
     { STAGING_CLOUDINARY_UPLOAD_PRESET: '' },
     { STAGING_CLOUDINARY_UPLOAD_PRESET: 'invalid/preset' },
+    { STAGING_CLOUDINARY_FOLDER: '../escape' },
+    { STAGING_CLOUDINARY_FOLDER: '/leading-slash' },
   ]) {
     assert.throws(() => createStagingBuildPlan(validEnvironment({ ...media, ...change })), /verified separate staging cloud/)
   }
