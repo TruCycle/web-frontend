@@ -5,20 +5,28 @@ import { Button } from '@/shared/ui/button/Button'
 
 const cookieSections = [
   {
-    title: 'What Cookies We Use',
-    body: 'TruCycle uses a small number of cookies and similar technologies to remember consent choices, measure site usage, and understand whether marketing activity is helping people discover the platform.',
+    title: '1. What Cookies And Browser Storage We Use',
+    body: 'TruCycle uses strictly necessary browser storage and, only if you choose to opt in, optional analytics and campaign measurement cookies under the UK Privacy and Electronic Communications Regulations (PECR) and UK GDPR. Our consent banner gives equal prominence to accepting or rejecting optional tracking.',
   },
   {
-    title: 'PostHog Analytics (EU)',
-    body: 'With your consent, PostHog in the European Union (EU) uses cookies and similar browser storage to measure site usage and help us improve TruCycle. It stays off until you allow optional tracking. You can withdraw consent at any time using Reject optional tracking below. This stops optional tracking, discards PostHog events still waiting to be sent, and removes PostHog\'s identifiers from your browser. Your browser keeps only a record of your choice and PostHog\'s opt-out setting, so that choice is respected.',
+    title: '2. Strictly Necessary Cookies And Storage (Always Active)',
+    body: 'Essential cookies and local browser storage keep you signed in securely, protect forms and sessions against tampering, support verification and handoff flows, and remember whether you have accepted or rejected optional cookies. Because the service cannot operate safely without them, strictly necessary storage does not require optional analytics consent.',
   },
   {
-    title: 'Why We Use Them',
-    body: 'These technologies help us keep the site functioning smoothly, understand which pages and journeys are useful, and measure campaign performance so we can improve how TruCycle grows.',
+    title: '3. Optional Analytics — PostHog (EU Hosted)',
+    body: 'Only after you click "Accept" or "Allow optional tracking", PostHog (hosted in the European Union) uses cookies and browser identifiers to help us understand page performance, navigation bottlenecks, and feature usage. It stays completely off until you consent. Clicking "Reject optional tracking" below immediately stops optional events, discards queued unsent events, clears PostHog identifiers from your browser, and keeps only your opt-out preference.',
   },
   {
-    title: 'Your Choices',
-    body: 'You can choose whether analytics and marketing cookies are allowed. If you do not accept them, TruCycle will continue to work, but we will not activate optional tracking tools until you give permission. The same choice also controls Google Analytics 4 and, where enabled, Meta Pixel.',
+    title: '4. Optional Measurement — Google Analytics 4 And Meta Pixel',
+    body: 'Where enabled on TruCycle, your single consent decision also controls Google Analytics 4 and Meta Pixel. Neither script loads or writes measurement identifiers while optional tracking is rejected or undecided. If enabled later, rejecting optional tracking stops further client-side events from being sent.',
+  },
+  {
+    title: '5. Functional Third-Party Services When Invoked',
+    body: 'When you actively choose "Sign in with Google", Google sets session tokens necessary to complete authentication in line with Google’s privacy notice. When you view partner shop locations on the map, map tiles are requested from OpenStreetMap without advertising cookies.',
+  },
+  {
+    title: '6. Managing Or Withdrawing Consent',
+    body: 'You can change or withdraw your tracking consent at any time using the buttons below, and you can also block or clear cookies in your browser settings. Declining optional tracking never blocks core TruCycle features such as browsing, listing, claiming, or completing QR handoffs. If you have questions about cookies on TruCycle, email hello@trucycle.co.uk.',
   },
 ] as const
 
@@ -27,7 +35,7 @@ export default function CookiesPage() {
   usePageMeta({
     title: 'Cookie Policy — TruCycle',
     description:
-      'How TruCycle uses cookies and similar technologies, and how your choices affect optional tracking.',
+      'How TruCycle uses strictly necessary storage and consent-gated optional analytics under UK PECR and UK GDPR.',
     canonicalPath: '/cookies',
   })
 
@@ -35,7 +43,8 @@ export default function CookiesPage() {
     <LegalPageLayout
       eyebrow="Cookies"
       title="Cookie Policy"
-      intro="This page explains how TruCycle uses cookies and similar technologies, what they help us do, and how your choices affect optional tracking."
+      intro="This Cookie Policy explains what cookies and browser storage TruCycle uses, which technologies are essential, and how you can allow or reject optional tracking at any time."
+      lastUpdated="10 December 2026"
       sections={cookieSections}
     >
       <section className="rounded-tc-lg border border-tc-brand-line bg-white p-5 sm:p-6" aria-labelledby="cookie-preferences">
