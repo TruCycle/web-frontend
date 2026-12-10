@@ -279,16 +279,34 @@ test('the Railway Caddyfile sends exactly the _headers security headers', () => 
   for (const value of caddy.values()) assert.equal(value.includes('"'), false, 'header values must not contain double quotes')
 })
 
-test('the Railway Caddyfile keeps SPA routing and hides private files', () => {
+test('the Railway Caddyfile enforces canonical apex redirect, real 404s, SPA routing and hides private files', async () => {
   const source = read('Caddyfile')
   assert.equal(source.includes('{{'), false, 'Railpack renders the Caddyfile as a Go template; avoid {{')
   assert.match(source, /^:\{\$PORT:80\} \{$/m, 'listens on Railway\'s $PORT')
+  assert.match(source, /^\t@www host www\.trucycle\.co\.uk$/m, 'matches www alias')
+  assert.match(source, /^\tredir @www https:\/\/trucycle\.co\.uk\{uri\} 301$/m, '301 redirects www to apex')
   assert.match(source, /^\troot \* \/app\/dist$/m, 'serves the Vite build')
-  assert.match(source, /^\ttry_files \{path\} \{path\}\.html \{path\}\/index\.html \/index\.html$/m, 'falls back to index.html')
   assert.match(source, /^\trespond \/health 200$/m, 'keeps the health route')
+  assert.match(source, /^\t@static file \{path\} \{path\}\.html \{path\}\/index\.html$/m, 'matches static assets before SPA routing')
+  assert.match(source, /^\t\terror 404$/m, 'triggers HTTP 404 on unknown routes')
+  assert.match(source, /^\thandle_errors \{[\s\S]*?rewrite \* \/index\.html[\s\S]*?file_server/m, 'renders SPA 404 view on 404 error')
+  const spaMatch = source.match(/^\t@spa path_regexp spa (\S+)$/m)
+  assert.ok(spaMatch, 'defines @spa path_regexp matcher')
+  const spaRegex = new RegExp(spaMatch[1])
+  const { default: generatedRoutes } = await import('../workers/staging-web/routes.generated.js')
+  for (const route of generatedRoutes) {
+    const samplePath = route
+      .replace(':id', '123e4567-e89b-12d3-a456-426614174000')
+      .replace(':viewRole', 'member')
+    assert.equal(spaRegex.test(samplePath), true, `@spa must allow route ${samplePath}`)
+  }
+  assert.equal(spaRegex.test('/handoff'), true, '@spa must allow /handoff')
+  for (const badPath of ['/does-not-exist-404', '/items/not-a-uuid', '/.env', '/_headers']) {
+    assert.equal(spaRegex.test(badPath), false, `@spa must reject ${badPath} with 404`)
+  }
   // Before Caddy 2.11.5 each hide line replaces the last, so there must be exactly one.
-  const hideLines = source.match(/^\t\thide .*$/gm) ?? []
-  assert.deepEqual(hideLines, ['\t\thide .git .env* _headers'], 'one hide line covering .git, .env* and _headers')
+  const hideLines = source.match(/^\t+hide .*$/gm) ?? []
+  assert.deepEqual(hideLines, ['\t\t\thide .git .env* _headers'], 'one hide line covering .git, .env* and _headers')
   assert.match(source, /^\t\t-Server$/m, 'drops the Server header')
 })
 
