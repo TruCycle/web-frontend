@@ -14,7 +14,7 @@ const cookieSections = [
   },
   {
     title: '3. Optional Analytics — PostHog (EU Hosted)',
-    body: 'Only after you click "Accept" or "Allow optional tracking", PostHog (hosted in the European Union) uses cookies and browser identifiers to help us understand page performance, navigation bottlenecks, and feature usage. It stays completely off until you consent. Clicking "Reject optional tracking" below immediately stops optional events, discards queued unsent events, clears PostHog identifiers from your browser, and keeps only your opt-out preference.',
+    body: 'Only after you click "Accept" or "Allow optional tracking", PostHog in the European Union (EU) uses cookies and similar browser storage to measure site usage and help us improve TruCycle. It stays off until you allow optional tracking. You can withdraw consent at any time using Reject optional tracking below. This stops optional tracking, discards PostHog events still waiting to be sent, and removes PostHog\'s identifiers from your browser. Your browser keeps only a record of your choice and PostHog\'s opt-out setting, so that choice is respected.',
   },
   {
     title: '4. Optional Measurement — Google Analytics 4 And Meta Pixel',

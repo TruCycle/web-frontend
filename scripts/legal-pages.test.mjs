@@ -38,6 +38,8 @@ test('CookiesPage documents strictly necessary vs optional tracking and Last upd
   assert.match(source, /lastUpdated="10 December 2026"/)
   assert.match(source, /Strictly Necessary/i)
   assert.match(source, /PostHog/i)
+  assert.match(source, /removes PostHog\\'s identifiers/)
+  assert.match(source, /record of your choice and PostHog\\'s opt-out setting/)
   assert.match(source, /PECR/i)
   assert.ok(countWords(source) >= 350, 'CookiesPage must hold substantive PECR/UK GDPR cookie copy')
 })
