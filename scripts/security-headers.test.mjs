@@ -99,6 +99,7 @@ const notLoaded = new Map([
   ['https://www.gov.uk', 'guidance link'],
   ['https://find-and-update.company-information.service.gov.uk', 'Companies House link'],
   ['https://www.openstreetmap.org', 'map attribution link'],
+  ['https://ico.org.uk', 'UK ICO guidance link'],
 ])
 
 function sourceFiles(directory) {

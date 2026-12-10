@@ -3,24 +3,40 @@ import { usePageMeta } from '@/shared/hooks/usePageMeta'
 
 const privacySections = [
   {
-    title: 'What We Collect',
-    body: 'We collect the details needed to run TruCycle, such as your name, email address, location details for item exchange, and the activity you create inside the app.',
+    title: '1. Who We Are (Data Controller)',
+    body: 'TruCycle Ltd (company number 16478005, registered office: Royal Docks Centre for Sustainability, 4–6 University Way, London, E16 2RD) is the data controller responsible for personal data processed through TruCycle. For privacy questions or to exercise your UK GDPR rights, email hello@trucycle.co.uk.',
   },
   {
-    title: 'How We Use It',
-    body: 'We use your information to power listings, support exchanges, secure accounts, improve product performance, and keep core app features working reliably.',
+    title: '2. Personal Data We Collect',
+    body: 'We collect information you provide when creating or managing an account (first and last name, email address, securely hashed password or Google Sign-In identifier, and email verification status), optional profile and location details (UK postcode and, when arranging an exchange at home, an optional street address), item listings and photos, claims, QR handoff scans, direct messages, user reviews, partner shop records, and essential security and rate-limiting telemetry. Where you opt in to optional analytics, we also record pseudonymous usage events.',
   },
   {
-    title: 'Optional Analytics',
-    body: 'With your consent, we use PostHog in the European Union (EU) to measure site usage and improve TruCycle. Optional analytics stays off until you accept it. You can withdraw consent at any time in Cookie preferences on our Cookie Policy page. Withdrawing consent turns off future optional tracking without preventing you from using TruCycle. The same choice also controls Google Analytics 4 and, where enabled, Meta Pixel.',
+    title: '3. Why We Use Your Data And Lawful Bases (UK GDPR Art. 6)',
+    body: 'We process personal data under UK GDPR using four lawful bases. First, performance of a contract (Art. 6(1)(b)) to operate your account, publish item listings, process claims and QR handoffs, deliver messages, and send transactional emails. Second, legitimate interests (Art. 6(1)(f)) to protect accounts, prevent fraud, enforce rate limits, moderate unsafe listings, and keep the service reliable. Third, your consent (Art. 6(1)(a)) for optional PostHog EU analytics, Google Analytics 4, Meta Pixel, and optional browser camera or GPS location permissions, which you can withdraw at any time. Fourth, legal obligations (Art. 6(1)(c)) where records must be preserved or disclosed by law.',
   },
   {
-    title: 'Sharing Item Photos And Descriptions',
-    body: 'Show the item rather than the people or home around it. Keep personal documents, house numbers, vehicle number plates and unnecessary views of home interiors out of photos. Avoid putting private contact or exact address details into public descriptions.',
+    title: '4. Public Identity, Location And Photo Privacy',
+    body: 'We minimise what other users see publicly. Listings, street spots, reviews, and community views display only your first name (or "Community member" once an account is deleted) and an approximate outward postcode or general area. Exact pickup street addresses are withheld until a claim is approved or a collection is arranged. When taking photos, show only the item and exclude people, house numbers, number plates, personal documents, or unnecessary views inside a home.',
   },
   {
-    title: 'How We Protect It',
-    body: 'We limit access to your data, use standard security controls, and only keep information for as long as it is needed to provide the service or meet legal obligations.',
+    title: '5. Processors And Third-Party Services',
+    body: 'We do not sell your personal data. We share data only with vetted processors acting on our instructions: Railway (application hosting), Supabase (PostgreSQL database hosting), Cloudinary (image storage), Brevo and Resend (transactional account and notification emails), Postcodes.io (UK postcode resolution), OpenStreetMap (partner shop map tiles), and Cloudflare Workers AI for stateless image classification (uploaded photos are processed transiently in memory and not stored for training). Google Sign-In is used only if you choose to authenticate with Google, and PostHog (EU), Google Analytics 4, and Meta Pixel run only when you opt in to optional tracking.',
+  },
+  {
+    title: '6. International Transfers',
+    body: 'Where a processor handles personal data outside the United Kingdom, we ensure safeguards are in place under UK data protection law, relying on UK adequacy regulations, the UK International Data Transfer Agreement (IDTA), or the UK Addendum to Standard Contractual Clauses.',
+  },
+  {
+    title: '7. How Long We Keep Your Data (Retention)',
+    body: 'We keep account records while your account remains active. Upon account erasure, your profile details (name, email, phone, postcode, and avatar reference), saved addresses, verification outbox records, notifications, and active drafts are erased or pseudonymised immediately, and active refresh sessions are revoked right away (with revoked session metadata purged within 90 days). Direct chat messages are retained for up to 12 months or anonymised on erasure. Anonymised custody, review, and points audit logs without personal contact fields may be kept for up to 6 years. Redacted application security logs are retained for up to 30 days, and encrypted database snapshots roll off within 30 days (with erased user IDs suppressed on any disaster recovery restore).',
+  },
+  {
+    title: '8. Your Rights And How To Complain',
+    body: 'Under UK GDPR, you have rights of access, rectification, erasure, restriction of processing, data portability, and the right to object to legitimate-interest processing or withdraw consent at any time. You can submit privacy or erasure requests to hello@trucycle.co.uk; we normally respond within one month. You also have the right to lodge a complaint with the UK supervisory authority, the Information Commissioner’s Office (ICO), at https://ico.org.uk or by calling 0303 123 1113.',
+  },
+  {
+    title: '9. Age Requirement And Policy Updates',
+    body: 'TruCycle consumer accounts are intended for users aged 16 or over, and partner shop management accounts are intended for authorised representatives aged 18 or over. If we make material changes to this Privacy Policy, we will update the Last updated date above and notify active users where appropriate.',
   },
 ] as const
 
@@ -28,7 +44,7 @@ export default function PrivacyPage() {
   usePageMeta({
     title: 'Privacy Policy — TruCycle',
     description:
-      'Learn how TruCycle handles your information, what we collect, and how we protect your data.',
+      'Learn how TruCycle Ltd processes, protects, retains, and respects your personal data under UK GDPR.',
     canonicalPath: '/privacy',
   })
 
@@ -36,7 +52,8 @@ export default function PrivacyPage() {
     <LegalPageLayout
       eyebrow="Privacy"
       title="Privacy Policy"
-      intro="This page explains the basics of how TruCycle handles your information while you use the platform."
+      intro="This Privacy Policy explains how TruCycle Ltd collects, uses, shares, and protects personal data under UK GDPR and the Data Protection Act 2018."
+      lastUpdated="10 December 2026"
       sections={privacySections}
     />
   )
