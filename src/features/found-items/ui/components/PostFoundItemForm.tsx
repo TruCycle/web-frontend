@@ -30,6 +30,7 @@ export function PostFoundItemForm({
   const [address, setAddress] = useState('')
   const [imageUrl, setImageUrl] = useState('')
   const [isUploading, setIsUploading] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
   const [isCameraOpen, setIsCameraOpen] = useState(false)
   const [liveLocation, setLiveLocation] = useState<{ latitude: number; longitude: number } | null>(null)
   const [isLocating, setIsLocating] = useState(true)
@@ -82,10 +83,18 @@ export function PostFoundItemForm({
 
   const handleCapturedFile = async (file: File) => {
     try {
+      setUploadError(null)
       setIsUploading(true)
       const uploadedImage = await uploadFoundItemImage(file)
       setImageUrl(uploadedImage.url)
       setIsCameraOpen(false)
+    } catch (caughtError) {
+      setIsCameraOpen(false)
+      setUploadError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Unable to upload image right now. Please try again.',
+      )
     } finally {
       setIsUploading(false)
     }
@@ -203,7 +212,7 @@ export function PostFoundItemForm({
               Open Camera
             </Button>
             {imageUrl ? (
-              <Button variant="secondary" onClick={() => setImageUrl('')}>
+              <Button variant="secondary" onClick={() => { setImageUrl(''); setUploadError(null); }}>
                 Retake
               </Button>
             ) : null}
@@ -211,6 +220,11 @@ export function PostFoundItemForm({
         )}
 
         {isUploading ? <p className="text-[13px] leading-5 text-tc-brand-muted">Uploading image...</p> : null}
+        {uploadError ? (
+          <p role="alert" className="rounded-tc-md border border-tc-brand-dangerLine bg-tc-brand-dangerSoft px-3 py-2 text-sm text-tc-brand-danger">
+            {uploadError}
+          </p>
+        ) : null}
         {imageUrl ? (
           <img src={imageUrl} alt="Selected item" className="h-44 w-full rounded-tc-md object-cover" />
         ) : null}
