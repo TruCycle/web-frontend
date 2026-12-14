@@ -65,5 +65,6 @@ jobs:
       - run: npm run test:code-field-focus
       - run: npm run test:actions
       - run: npm run test:auth-showcase
+      - run: npm run test:legal
       - run: npm run test:strip-footer
       - run: npm run lint

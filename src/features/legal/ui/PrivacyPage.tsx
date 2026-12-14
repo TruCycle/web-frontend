@@ -20,7 +20,7 @@ const privacySections = [
   },
   {
     title: '5. Processors And Third-Party Services',
-    body: 'We do not sell your personal data. We share data only with vetted processors acting on our instructions: Railway (application hosting), Supabase (PostgreSQL database hosting), Cloudinary (image storage), Brevo and Resend (transactional account and notification emails), Postcodes.io (UK postcode resolution), OpenStreetMap (partner shop map tiles), and Cloudflare Workers AI for stateless image classification (uploaded photos are processed transiently in memory and not stored for training). Google Sign-In is used only if you choose to authenticate with Google, and PostHog (EU), Google Analytics 4, and Meta Pixel run only when you opt in to optional tracking.',
+    body: 'We do not sell your personal data. We share data only with vetted processors acting on our instructions: Railway (application hosting), Supabase (PostgreSQL database hosting), Cloudinary (image storage), Brevo and Resend (transactional account and notification emails), Postcodes.io (UK postcode resolution), OpenStreetMap (map tiles and OpenStreetMap Nominatim location lookup for item listings and partner shops), and Cloudflare Workers AI for stateless image classification (uploaded photos are processed transiently in memory and not stored for training). Google Sign-In is used only if you choose to authenticate with Google, and PostHog (EU), Google Analytics 4, and Meta Pixel run only when you opt in to optional tracking.',
   },
   {
     title: '6. International Transfers',
@@ -28,7 +28,7 @@ const privacySections = [
   },
   {
     title: '7. How Long We Keep Your Data (Retention)',
-    body: 'We keep account records while your account remains active. Upon account erasure, your profile details (name, email, phone, postcode, and avatar reference), saved addresses, verification outbox records, notifications, and active drafts are erased or pseudonymised immediately, and active refresh sessions are revoked right away (with revoked session metadata purged within 90 days). Direct chat messages are retained for up to 12 months or anonymised on erasure. Anonymised custody, review, and points audit logs without personal contact fields may be kept for up to 6 years. Redacted application security logs are retained for up to 30 days, and encrypted database snapshots roll off within 30 days (with erased user IDs suppressed on any disaster recovery restore).',
+    body: 'We keep account records while your account remains active. You may request account erasure by emailing hello@trucycle.co.uk (in-app self-service erasure remains disabled pending final legal review). When an erasure request is actioned, active refresh sessions are revoked and your profile details (name, email, phone, postcode, and avatar reference), saved addresses, notifications, and active drafts are erased or pseudonymised; anonymised custody, review, and sustainability records without personal contact fields may be kept for up to 6 years. Automated purge schedules for revoked sessions, chat messages, and disaster-recovery restore suppression are being finalised before self-service erasure is enabled. Redacted application security logs are retained for up to 30 days, and encrypted database snapshots roll off within 30 days.',
   },
   {
     title: '8. Your Rights And How To Complain',
