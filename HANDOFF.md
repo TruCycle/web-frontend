@@ -22,6 +22,16 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 ---
 
+## 2026-12-14 21:00 (UK) — Antigravity — silo G
+
+**Linear:** DEP-311
+**Done:** Wired `test:camera-upload` (`scripts/camera-upload-resilience.test.mjs`, `3/3` passed locally) into `package.json` and `.github/workflows/checks.yml`, added trailing-slash / invalid-character folder rejection cases to `scripts/build-staging.test.mjs` on `FE#91` (`silo-g/camera-landscape-and-upload-error`), and merged `main` (`FE#90`, `FE#94`, `FE#89`, `FE#93`).
+**State:** `main` upgraded past `FE#90`/`FE#94`/`FE#89`/`FE#93`; `node_modules` kept absent locally.
+**Open PRs:** `FE#91` (awaiting updated CI + Ready/merge), `FE#92` (Draft pending Legal Adviser `RC-01`–`RC-04`).
+**Blockers:** None once CI passes on updated `FE#91`.
+**Next 3 actions:** 1. Verify `Frontend checks` and `Palette check` pass on `FE#91`. 2. Mark Ready and merge `FE#91`. 3. Sync Draft `FE#92` with updated `main`.
+**Waiting on the owner:** Legal Adviser review for `FE#92` (`RC-01`–`RC-04`).
+
 ## 2026-12-14 20:55 (UK) — Antigravity — silo F
 
 **Linear:** DEP-313

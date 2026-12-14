@@ -37,6 +37,8 @@ import { useConfetti } from '@/shared/hooks/useConfetti'
 
 type PostStep = 'capture' | 'details' | 'review' | 'success'
 
+export const MOBILE_CAPTURE_MEDIA_QUERY = '(max-width: 767px), (max-height: 500px)'
+
 interface LocationPoint {
   readonly latitude: number
   readonly longitude: number
@@ -165,7 +167,14 @@ function DesktopOnlyNotice() {
 
 export default function PostFoundItemPage() {
   const navigate = useNavigate()
-  const isMobileViewport = useMediaQuery('(max-width: 767px)')
+  const isMobileViewport = useMediaQuery(MOBILE_CAPTURE_MEDIA_QUERY)
+  const [hasEnteredMobileFlow, setHasEnteredMobileFlow] = useState(isMobileViewport)
+  useEffect(() => {
+    if (isMobileViewport) {
+      setHasEnteredMobileFlow(true)
+    }
+  }, [isMobileViewport])
+  const isMobileFlowActive = isMobileViewport || hasEnteredMobileFlow
   const { user } = useAuthSession()
   const { success, error, info } = useToast()
   const [step, setStep] = useState<PostStep>('capture')
@@ -319,7 +328,7 @@ export default function PostFoundItemPage() {
   }, [])
 
   useEffect(() => {
-    if (!isMobileViewport) {
+    if (!isMobileFlowActive) {
       return
     }
 
@@ -328,7 +337,7 @@ export default function PostFoundItemPage() {
       // No geolocation cancellation API: invalidate on viewport exit/replay/unmount.
       locationRequestGenerationRef.current += 1
     }
-  }, [isMobileViewport, requestLiveLocation])
+  }, [isMobileFlowActive, requestLiveLocation])
 
   // The pin position is the real GPS spot the item was seen — the live fix by
   // default, or wherever the user dragged the pin.
@@ -598,7 +607,7 @@ export default function PostFoundItemPage() {
     }
   }
 
-  if (!isMobileViewport) {
+  if (!isMobileFlowActive) {
     return <DesktopOnlyNotice />
   }
 
@@ -607,7 +616,7 @@ export default function PostFoundItemPage() {
       return (
         <section className="mx-auto flex max-w-lg flex-col gap-4 p-5">
           {previewUrl ? <img src={previewUrl} alt="Your captured item" className="max-h-[55dvh] w-full rounded-2xl object-contain" /> : null}
-          <p role="status" className="text-sm text-tc-brand-body">
+          <p role="alert" className="rounded-tc-md border border-tc-brand-dangerLine bg-tc-brand-dangerSoft px-4 py-3 text-sm text-tc-brand-danger">
             {isUploadingImage ? 'Retrying photo upload…' : 'Photo upload failed. Try again or take another photo.'}
           </p>
           <div className="flex flex-wrap gap-2">
