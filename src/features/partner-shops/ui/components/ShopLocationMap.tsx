@@ -59,9 +59,9 @@ export function ShopLocationMap({
         <Marker position={[latitude, longitude]} icon={shopPinIcon}>
           <Popup>
             <div className="space-y-0.5 text-xs">
-              <p className="font-semibold text-slate-900">{shopName}</p>
-              <p className="text-slate-600">{address}</p>
-              <p className="text-slate-500">{postcode}</p>
+              <p className="font-semibold text-tc-brand-ink">{shopName}</p>
+              <p className="text-tc-brand-body">{address}</p>
+              <p className="text-tc-brand-muted">{postcode}</p>
             </div>
           </Popup>
         </Marker>
