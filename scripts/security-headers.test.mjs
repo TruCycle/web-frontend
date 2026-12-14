@@ -62,12 +62,12 @@ test('frame, referrer and permissions headers apply to every path', () => {
   }
 })
 
-test('CSP is report-only for now, with the fixed hardening directives', () => {
+test('CSP is enforced, with the fixed hardening directives', () => {
   const headers = allPaths()
-  assert.equal(headers.has('content-security-policy'), false, 'CSP must not be enforced yet')
+  assert.equal(headers.has('content-security-policy-report-only'), false, 'report-only CSP is retired once enforced')
   assert.equal(headers.has('strict-transport-security'), false, 'HSTS is a Cloudflare edge setting, not _headers')
-  const value = headers.get('content-security-policy-report-only')
-  assert.ok(value, 'Content-Security-Policy-Report-Only is present')
+  const value = headers.get('content-security-policy')
+  assert.ok(value, 'Content-Security-Policy is present')
   const csp = parseCsp(value)
   assert.deepEqual(csp.get('frame-ancestors'), ["'none'"])
   assert.deepEqual(csp.get('object-src'), ["'none'"])
@@ -210,7 +210,7 @@ test('coverage is per directive and path-aware', () => {
 })
 
 test('every expected load is allowed by the right CSP directive', () => {
-  const csp = parseCsp(allPaths().get('content-security-policy-report-only') ?? '')
+  const csp = parseCsp(allPaths().get('content-security-policy') ?? '')
   assert.deepEqual(missingLoads(csp, expectedLoads), [], 'Allow these in public/_headers')
 })
 
@@ -226,11 +226,11 @@ test('every external origin referenced in src/ and index.html has an expected us
 })
 
 test('the CSP header stays under Cloudflare\'s 2,000-character header limit', () => {
-  assert.ok((allPaths().get('content-security-policy-report-only') ?? '').length < 2000)
+  assert.ok((allPaths().get('content-security-policy') ?? '').length < 2000)
 })
 
 test('origins configured outside src/ are covered too', () => {
-  const csp = parseCsp(allPaths().get('content-security-policy-report-only') ?? '')
+  const csp = parseCsp(allPaths().get('content-security-policy') ?? '')
   const staging = read('scripts/build-staging.mjs')
   const hosts = [...staging.matchAll(/VITE_POSTHOG_HOST: [^\n]*'(https:\/\/[^']+)'/g)].map((match) => match[1])
   assert.ok(hosts.length > 0, 'staging build names its PostHog ingestion host')
@@ -274,7 +274,7 @@ test('the Railway Caddyfile sends exactly the _headers security headers', () => 
   const unquoted = source.match(/^\theader \{\n([\s\S]*?)^\t\}/m)[1].split('\n')
     .filter((line) => /^\t\t[A-Za-z]/.test(line) && !/^\t\t[A-Za-z-]+ ".*"$/.test(line))
   assert.deepEqual(unquoted, [], 'every header value is double-quoted')
-  assert.equal(caddy.has('content-security-policy'), false, 'CSP must not be enforced yet')
+  assert.equal(caddy.has('content-security-policy-report-only'), false, 'report-only CSP is retired once enforced')
   assert.equal(caddy.has('strict-transport-security'), false, 'HSTS is a Cloudflare edge setting')
   for (const value of caddy.values()) assert.equal(value.includes('"'), false, 'header values must not contain double quotes')
 })
@@ -294,8 +294,8 @@ test('the Railway Caddyfile keeps SPA routing and hides private files', () => {
 
 test('the CSP allows no US PostHog host, in _headers or the Caddyfile', () => {
   const policies = [
-    ['public/_headers', allPaths().get('content-security-policy-report-only') ?? ''],
-    ['Caddyfile', parseCaddyHeaders(read('Caddyfile')).get('content-security-policy-report-only') ?? ''],
+    ['public/_headers', allPaths().get('content-security-policy') ?? ''],
+    ['Caddyfile', parseCaddyHeaders(read('Caddyfile')).get('content-security-policy') ?? ''],
   ]
   for (const [file, policy] of policies) {
     assert.ok(policy.includes('https://eu.i.posthog.com'), `${file} allows the EU PostHog host`)
