@@ -14,6 +14,7 @@ interface LegalPageLayoutProps {
   readonly eyebrow: string
   readonly title: string
   readonly intro: string
+  readonly lastUpdated?: string
   readonly sections: readonly LegalSection[]
   readonly children?: ReactNode
 }
@@ -22,6 +23,7 @@ export function LegalPageLayout({
   eyebrow,
   title,
   intro,
+  lastUpdated,
   sections,
   children,
 }: LegalPageLayoutProps) {
@@ -74,6 +76,11 @@ export function LegalPageLayout({
           <p className="mt-3 max-w-[48rem] text-base leading-[26px] text-tc-brand-body">
             {intro}
           </p>
+          {lastUpdated ? (
+            <p className="m-0 mt-3 text-xs font-medium text-tc-brand-muted">
+              Last updated: {lastUpdated}
+            </p>
+          ) : null}
         </section>
 
         <section className="grid gap-4">
