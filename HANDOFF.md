@@ -25,12 +25,22 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 ## 2026-12-14 21:00 (UK) — Antigravity — silo G
 
 **Linear:** DEP-311
-**Done:** Wired `test:camera-upload` (`scripts/camera-upload-resilience.test.mjs`, `3/3` passed locally) into `package.json` and `.github/workflows/checks.yml`, and added trailing-slash / invalid-character folder rejection cases to `scripts/build-staging.test.mjs` on `FE#91` (`silo-g/camera-landscape-and-upload-error`).
-**State:** `main` at `bcd48af`; `node_modules` kept absent locally.
-**Open PRs:** `FE#91` stays Draft pending `FE#90` merge to clear `Palette check` on `main`.
-**Blockers:** `Palette check` on `main` fails until `FE#90` merges (`ShopLocationMap.tsx`).
-**Next 3 actions:** 1. Merge approved `FE#90` first to clear `Palette check` on `main`. 2. Re-run `FE#91` CI checks after `FE#90` merges. 3. Mark `FE#91` Ready for owner merge approval.
-**Waiting on the owner:** Named merge approval for `FE#90` first, then `FE#91`.
+**Done:** Wired `test:camera-upload` (`scripts/camera-upload-resilience.test.mjs`, `3/3` passed locally) into `package.json` and `.github/workflows/checks.yml`, added trailing-slash / invalid-character folder rejection cases to `scripts/build-staging.test.mjs` on `FE#91` (`silo-g/camera-landscape-and-upload-error`), and merged `main` (`FE#90`, `FE#94`, `FE#89`, `FE#93`).
+**State:** `main` upgraded past `FE#90`/`FE#94`/`FE#89`/`FE#93`; `node_modules` kept absent locally.
+**Open PRs:** `FE#91` (awaiting updated CI + Ready/merge), `FE#92` (Draft pending Legal Adviser `RC-01`–`RC-04`).
+**Blockers:** None once CI passes on updated `FE#91`.
+**Next 3 actions:** 1. Verify `Frontend checks` and `Palette check` pass on `FE#91`. 2. Mark Ready and merge `FE#91`. 3. Sync Draft `FE#92` with updated `main`.
+**Waiting on the owner:** Legal Adviser review for `FE#92` (`RC-01`–`RC-04`).
+
+## 2026-12-14 20:55 (UK) — Antigravity — silo F
+
+**Linear:** DEP-313
+**Done:** Fixed security review blocker on `FE#93` (`silo-f/caddy-canonical-and-404`): moved `header { ... -Server }` into reusable `(security_headers)` snippet imported inside both `:{$PORT:80}` and `handle_errors` -> `handle @not_found` so HTTP 404 responses keep CSP and all security headers and drop `Server`, and updated `scripts/security-headers.test.mjs` (`11/11` passed locally).
+**State:** `main` at `bcd48af` (blocked on `Palette check` by pre-existing `ShopLocationMap.tsx` fixed in `FE#90`); `node_modules` kept absent locally.
+**Open PRs:** `FE#89`–`FE#95` (`FE#90` ready to merge first; `FE#93` stays Draft pending `FE#90` merge + `Palette check` re-run).
+**Blockers:** `Palette check` on `main` fails until `FE#90` merges (`ShopLocationMap.tsx`); direct requests to non-staging `/internal/vision` return HTTP 404 while rendering the SPA fallback unless added to `@spa`.
+**Next 3 actions:** 1. Merge approved `FE#90` first to clear `Palette check` on `main`. 2. Re-run `FE#93` checks + R2 review after `FE#90` (and coordinate `Caddyfile` CSP with `FE#89`). 3. Mark `FE#93` Ready for owner merge approval.
+**Waiting on the owner:** Named merge approval for `FE#90` first, then `FE#93`.
 
 ## 2026-12-09 17:28 (UK) — Antigravity — silo B, C, H, and F
 

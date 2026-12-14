@@ -62,12 +62,12 @@ test('frame, referrer and permissions headers apply to every path', () => {
   }
 })
 
-test('CSP is report-only for now, with the fixed hardening directives', () => {
+test('CSP is enforced, with the fixed hardening directives', () => {
   const headers = allPaths()
-  assert.equal(headers.has('content-security-policy'), false, 'CSP must not be enforced yet')
+  assert.equal(headers.has('content-security-policy-report-only'), false, 'report-only CSP is retired once enforced')
   assert.equal(headers.has('strict-transport-security'), false, 'HSTS is a Cloudflare edge setting, not _headers')
-  const value = headers.get('content-security-policy-report-only')
-  assert.ok(value, 'Content-Security-Policy-Report-Only is present')
+  const value = headers.get('content-security-policy')
+  assert.ok(value, 'Content-Security-Policy is present')
   const csp = parseCsp(value)
   assert.deepEqual(csp.get('frame-ancestors'), ["'none'"])
   assert.deepEqual(csp.get('object-src'), ["'none'"])
@@ -210,7 +210,7 @@ test('coverage is per directive and path-aware', () => {
 })
 
 test('every expected load is allowed by the right CSP directive', () => {
-  const csp = parseCsp(allPaths().get('content-security-policy-report-only') ?? '')
+  const csp = parseCsp(allPaths().get('content-security-policy') ?? '')
   assert.deepEqual(missingLoads(csp, expectedLoads), [], 'Allow these in public/_headers')
 })
 
@@ -226,11 +226,11 @@ test('every external origin referenced in src/ and index.html has an expected us
 })
 
 test('the CSP header stays under Cloudflare\'s 2,000-character header limit', () => {
-  assert.ok((allPaths().get('content-security-policy-report-only') ?? '').length < 2000)
+  assert.ok((allPaths().get('content-security-policy') ?? '').length < 2000)
 })
 
 test('origins configured outside src/ are covered too', () => {
-  const csp = parseCsp(allPaths().get('content-security-policy-report-only') ?? '')
+  const csp = parseCsp(allPaths().get('content-security-policy') ?? '')
   const staging = read('scripts/build-staging.mjs')
   const hosts = [...staging.matchAll(/VITE_POSTHOG_HOST: [^\n]*'(https:\/\/[^']+)'/g)].map((match) => match[1])
   assert.ok(hosts.length > 0, 'staging build names its PostHog ingestion host')
@@ -251,18 +251,19 @@ test('index.html has no executable inline scripts that a strict script-src would
 // Railway serves production with Railpack's Caddy, which ignores public/_headers.
 // The root Caddyfile must send the same headers (SEC-TC-REL-17).
 export function parseCaddyHeaders(source) {
-  const block = source.match(/^\theader \{\n([\s\S]*?)^\t\}/m)
-  assert.ok(block, 'Caddyfile has a site-wide header block')
+  const normalized = source.replace(/\r\n/g, '\n')
+  const block = normalized.match(/^(?:\(security_headers\)\s*\{\n\t|\t)header \{\n([\s\S]*?)^\t+\}/m)
+  assert.ok(block, 'Caddyfile has a security_headers snippet or site-wide header block')
   const headers = new Map()
   for (const line of block[1].split('\n')) {
-    const match = line.match(/^\t\t([A-Za-z-]+) "(.*)"$/)
+    const match = line.match(/^\t{1,2}([A-Za-z-]+) "(.*)"$/)
     if (match) headers.set(match[1].toLowerCase(), match[2])
   }
   return headers
 }
 
 test('the Railway Caddyfile sends exactly the _headers security headers', () => {
-  const source = read('Caddyfile')
+  const source = read('Caddyfile').replace(/\r\n/g, '\n')
   const caddy = parseCaddyHeaders(source)
   // X-Robots-Tag "index, follow" is the browser default; staging sets noindex its own way.
   const expected = new Map([...allPaths()].filter(([name]) => name !== 'x-robots-tag'))
@@ -271,31 +272,51 @@ test('the Railway Caddyfile sends exactly the _headers security headers', () => 
   }
   assert.equal(caddy.get('x-content-type-options'), 'nosniff')
   assert.deepEqual([...caddy.keys()].sort(), [...expected.keys(), 'x-content-type-options'].sort(), 'no extra or unparsed headers')
-  const unquoted = source.match(/^\theader \{\n([\s\S]*?)^\t\}/m)[1].split('\n')
-    .filter((line) => /^\t\t[A-Za-z]/.test(line) && !/^\t\t[A-Za-z-]+ ".*"$/.test(line))
+  const blockMatch = source.match(/^(?:\(security_headers\)\s*\{\n\t|\t)header \{\n([\s\S]*?)^\t+\}/m)
+  const unquoted = blockMatch[1].split('\n')
+    .filter((line) => /^\t{1,2}[A-Za-z]/.test(line) && !/^\t{1,2}[A-Za-z-]+ ".*"$/.test(line))
   assert.deepEqual(unquoted, [], 'every header value is double-quoted')
-  assert.equal(caddy.has('content-security-policy'), false, 'CSP must not be enforced yet')
+  assert.equal(caddy.has('content-security-policy-report-only'), false, 'report-only CSP is retired once enforced')
   assert.equal(caddy.has('strict-transport-security'), false, 'HSTS is a Cloudflare edge setting')
   for (const value of caddy.values()) assert.equal(value.includes('"'), false, 'header values must not contain double quotes')
 })
 
-test('the Railway Caddyfile keeps SPA routing and hides private files', () => {
-  const source = read('Caddyfile')
+test('the Railway Caddyfile enforces canonical apex redirect, real 404s, SPA routing and hides private files', async () => {
+  const source = read('Caddyfile').replace(/\r\n/g, '\n')
   assert.equal(source.includes('{{'), false, 'Railpack renders the Caddyfile as a Go template; avoid {{')
   assert.match(source, /^:\{\$PORT:80\} \{$/m, 'listens on Railway\'s $PORT')
+  assert.match(source, /^\timport security_headers$/m, 'imports security_headers snippet in main site block')
+  assert.match(source, /^\t@www host www\.trucycle\.co\.uk$/m, 'matches www alias')
+  assert.match(source, /^\tredir @www https:\/\/trucycle\.co\.uk\{uri\} 301$/m, '301 redirects www to apex')
   assert.match(source, /^\troot \* \/app\/dist$/m, 'serves the Vite build')
-  assert.match(source, /^\ttry_files \{path\} \{path\}\.html \{path\}\/index\.html \/index\.html$/m, 'falls back to index.html')
   assert.match(source, /^\trespond \/health 200$/m, 'keeps the health route')
+  assert.match(source, /^\t@static file \{path\} \{path\}\.html \{path\}\/index\.html$/m, 'matches static assets before SPA routing')
+  assert.match(source, /^\t\terror 404$/m, 'triggers HTTP 404 on unknown routes')
+  assert.match(source, /^\thandle_errors \{[\s\S]*?\t\t\timport security_headers[\s\S]*?rewrite \* \/index\.html[\s\S]*?file_server/m, 'applies security headers and renders SPA 404 view on 404 error')
+  const spaMatch = source.match(/^\t@spa path_regexp spa (\S+)$/m)
+  assert.ok(spaMatch, 'defines @spa path_regexp matcher')
+  const spaRegex = new RegExp(spaMatch[1])
+  const { default: generatedRoutes } = await import('../workers/staging-web/routes.generated.js')
+  for (const route of generatedRoutes) {
+    const samplePath = route
+      .replace(':id', '123e4567-e89b-12d3-a456-426614174000')
+      .replace(':viewRole', 'member')
+    assert.equal(spaRegex.test(samplePath), true, `@spa must allow route ${samplePath}`)
+  }
+  assert.equal(spaRegex.test('/handoff'), true, '@spa must allow /handoff')
+  for (const badPath of ['/does-not-exist-404', '/items/not-a-uuid', '/.env', '/_headers']) {
+    assert.equal(spaRegex.test(badPath), false, `@spa must reject ${badPath} with 404`)
+  }
   // Before Caddy 2.11.5 each hide line replaces the last, so there must be exactly one.
-  const hideLines = source.match(/^\t\thide .*$/gm) ?? []
-  assert.deepEqual(hideLines, ['\t\thide .git .env* _headers'], 'one hide line covering .git, .env* and _headers')
+  const hideLines = source.match(/^\t+hide .*$/gm) ?? []
+  assert.deepEqual(hideLines, ['\t\t\thide .git .env* _headers'], 'one hide line covering .git, .env* and _headers')
   assert.match(source, /^\t\t-Server$/m, 'drops the Server header')
 })
 
 test('the CSP allows no US PostHog host, in _headers or the Caddyfile', () => {
   const policies = [
-    ['public/_headers', allPaths().get('content-security-policy-report-only') ?? ''],
-    ['Caddyfile', parseCaddyHeaders(read('Caddyfile')).get('content-security-policy-report-only') ?? ''],
+    ['public/_headers', allPaths().get('content-security-policy') ?? ''],
+    ['Caddyfile', parseCaddyHeaders(read('Caddyfile')).get('content-security-policy') ?? ''],
   ]
   for (const [file, policy] of policies) {
     assert.ok(policy.includes('https://eu.i.posthog.com'), `${file} allows the EU PostHog host`)
