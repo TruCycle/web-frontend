@@ -22,15 +22,35 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 ---
 
-## 2026-12-14 20:58 (UK) — Antigravity — silo E
+## 2026-12-14 23:12 (UK) — Antigravity — silo E
 
 **Linear:** DEP-307
-**Done:** Fixed security/legal review findings on `FE#92` (`silo-e/expand-legal-pages-uk-gdpr`): updated `PrivacyPage.tsx` §5 (added OpenStreetMap Nominatim location lookup across listings/shops) and §7 (aligned self-service erasure status and retention wording with gated live `backend-api` behaviour), and wired `test:legal` into `package.json` and `.github/workflows/checks.yml` (`4/4` `legal-pages.test.mjs` passed locally).
-**State:** `main` at `bcd48af`; `node_modules` kept absent locally.
-**Open PRs:** `FE#92` stays Draft (`isDraft: true`) pending Legal Adviser (`RC-01`–`RC-04`) + Ade sign-off and `FE#90` merge to clear `Palette check` on `main`.
-**Blockers:** Independent Legal Adviser + owner sign-off required before merging `FE#92`; `Palette check` on `main` awaits `FE#90`.
-**Next 3 actions:** 1. Merge approved `FE#90` first to clear `Palette check` on `main`. 2. Complete Legal Adviser + Ade review of `/privacy`, `/terms`, `/cookies` (`RC-01`–`RC-04`). 3. Re-run `Palette check` and seek Ade's merge approval.
-**Waiting on the owner:** Legal Adviser review (`RC-01`–`RC-04`) and named merge approval (`FE#90` first, then `FE#92`).
+**Done:** Synced Draft `FE#92` (`silo-e/expand-legal-pages-uk-gdpr`) with `origin/main` (`FE#90`, `FE#94`, `FE#89`, `FE#93`, `FE#91` merged), preserving `test:camera-upload` and `test:legal` in `package.json` / `.github/workflows/checks.yml` plus `https://ico.org.uk` in `scripts/security-headers.test.mjs`. Verified `PrivacyPage.tsx` §5/§7 fixes and ran local tests (`legal-pages` + `security-headers` + `palette-check`).
+**State:** `main` at `fdccde4` (`Palette check` green); `node_modules` kept absent locally.
+**Open PRs:** `FE#92` (Draft pending Legal Adviser + Ade sign-off for `RC-01`–`RC-04`).
+**Blockers:** Independent Legal Adviser + owner sign-off required before merging `FE#92`.
+**Next 3 actions:** 1. Verify `Frontend checks` and `Palette check` pass on synced `FE#92`. 2. Complete Legal Adviser + Ade review of `/privacy`, `/terms`, `/cookies` (`RC-01`–`RC-04`). 3. Mark `FE#92` Ready and merge on Ade's approval.
+**Waiting on the owner:** Legal Adviser review (`RC-01`–`RC-04`) and named merge approval for `FE#92`.
+
+## 2026-12-14 21:00 (UK) — Antigravity — silo G
+
+**Linear:** DEP-311
+**Done:** Wired `test:camera-upload` (`scripts/camera-upload-resilience.test.mjs`, `3/3` passed locally) into `package.json` and `.github/workflows/checks.yml`, added trailing-slash / invalid-character folder rejection cases to `scripts/build-staging.test.mjs` on `FE#91` (`silo-g/camera-landscape-and-upload-error`), and merged `main` (`FE#90`, `FE#94`, `FE#89`, `FE#93`).
+**State:** `main` upgraded past `FE#90`/`FE#94`/`FE#89`/`FE#93`; `node_modules` kept absent locally.
+**Open PRs:** `FE#91` (awaiting updated CI + Ready/merge), `FE#92` (Draft pending Legal Adviser `RC-01`–`RC-04`).
+**Blockers:** None once CI passes on updated `FE#91`.
+**Next 3 actions:** 1. Verify `Frontend checks` and `Palette check` pass on `FE#91`. 2. Mark Ready and merge `FE#91`. 3. Sync Draft `FE#92` with updated `main`.
+**Waiting on the owner:** Legal Adviser review for `FE#92` (`RC-01`–`RC-04`).
+
+## 2026-12-14 20:55 (UK) — Antigravity — silo F
+
+**Linear:** DEP-313
+**Done:** Fixed security review blocker on `FE#93` (`silo-f/caddy-canonical-and-404`): moved `header { ... -Server }` into reusable `(security_headers)` snippet imported inside both `:{$PORT:80}` and `handle_errors` -> `handle @not_found` so HTTP 404 responses keep CSP and all security headers and drop `Server`, and updated `scripts/security-headers.test.mjs` (`11/11` passed locally).
+**State:** `main` at `bcd48af` (blocked on `Palette check` by pre-existing `ShopLocationMap.tsx` fixed in `FE#90`); `node_modules` kept absent locally.
+**Open PRs:** `FE#89`–`FE#95` (`FE#90` ready to merge first; `FE#93` stays Draft pending `FE#90` merge + `Palette check` re-run).
+**Blockers:** `Palette check` on `main` fails until `FE#90` merges (`ShopLocationMap.tsx`); direct requests to non-staging `/internal/vision` return HTTP 404 while rendering the SPA fallback unless added to `@spa`.
+**Next 3 actions:** 1. Merge approved `FE#90` first to clear `Palette check` on `main`. 2. Re-run `FE#93` checks + R2 review after `FE#90` (and coordinate `Caddyfile` CSP with `FE#89`). 3. Mark `FE#93` Ready for owner merge approval.
+**Waiting on the owner:** Named merge approval for `FE#90` first, then `FE#93`.
 
 ## 2026-12-09 17:28 (UK) — Antigravity — silo B, C, H, and F
 

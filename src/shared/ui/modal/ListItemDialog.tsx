@@ -199,6 +199,7 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
   const [isSuccess, setIsSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
 
   const [shopSearchQuery, setShopSearchQuery] = useState('');
   const [nearbyShops, setNearbyShops] = useState<ListItemDialogShop[]>([]);
@@ -321,6 +322,7 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
     setIsSuccess(false);
     setIsSubmitting(false);
     setSubmitError(null);
+    setPhotoUploadError(null);
     setCreatedQrCodeUrl(null);
     setCreatedPickupLocation(null);
     setCreatedPickupOption(null);
@@ -388,9 +390,9 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
     }
 
     if (!hasCloudinaryConfig()) {
-      setSubmitError(
-        'Image upload is temporarily unavailable. Please try again later.',
-      );
+      const unavailableMessage = 'Photo upload is temporarily unavailable. Please try again later.';
+      setPhotoUploadError(unavailableMessage);
+      setSubmitError(unavailableMessage);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -413,6 +415,7 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
         error: null,
       } satisfies UploadedPhoto;
     });
+    setPhotoUploadError(null);
     setSubmitError(null);
     setPhotos((currentPhotos) => [...currentPhotos, ...nextPhotos].slice(0, 4));
 
@@ -469,16 +472,19 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
             return;
           }
 
+          const uploadFailureMessage =
+            error instanceof Error
+              ? error.message
+              : 'Unable to upload this image right now.';
+
+          setPhotoUploadError(uploadFailureMessage);
           setPhotos((currentPhotos) =>
             currentPhotos.map((photo) =>
               photo.id === photoEntry.id
                 ? {
                     ...photo,
                     isUploading: false,
-                    error:
-                      error instanceof Error
-                        ? error.message
-                        : 'Unable to upload this image right now.',
+                    error: uploadFailureMessage,
                   }
                 : photo,
             ),
@@ -501,7 +507,11 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
 
     removedPhotoIdsRef.current.add(photoId);
     URL.revokeObjectURL(targetPhoto.previewUrl);
-    setPhotos((currentPhotos) => currentPhotos.filter((photo) => photo.id !== photoId));
+    const remainingPhotos = photos.filter((photo) => photo.id !== photoId);
+    setPhotos(remainingPhotos);
+    if (!remainingPhotos.some((photo) => photo.error)) {
+      setPhotoUploadError(null);
+    }
 
     if (!targetPhoto.deleteToken) {
       return;
@@ -547,7 +557,9 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
     }
 
     if (photos.some((photo) => photo.error || !photo.cloudinaryUrl)) {
-      setSubmitError('One or more images failed to upload. Remove failed images and try again.');
+      const failedMessage = 'One or more images failed to upload. Remove failed images and try again.';
+      setPhotoUploadError(failedMessage);
+      setSubmitError(failedMessage);
       return;
     }
 
@@ -811,6 +823,11 @@ export const ListItemDialog: React.FC<ListItemDialogProps> = ({
                 </>
               ) : null}
             </div>
+            {photoUploadError ? (
+              <p role="alert" className="rounded-tc-md border border-tc-brand-dangerLine bg-tc-brand-dangerSoft px-3 py-2 text-sm text-tc-brand-danger">
+                {photoUploadError}
+              </p>
+            ) : null}
             {photos[0]?.cloudinaryUrl ? (
               <PhotoCutoutPreview key={photos[0].id} originalUrl={photos[0].cloudinaryUrl}
                 selectedUrl={photos[0].cutoutUrl} disabled={isSubmitting}

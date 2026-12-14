@@ -23,6 +23,17 @@
 	}
 }
 
+(security_headers) {
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin"
+		Permissions-Policy "camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), browsing-topics=(), accelerometer=(), gyroscope=(), magnetometer=(), screen-wake-lock=(), xr-spatial-tracking=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://cdn.trucycle.com https://res.cloudinary.com https://images.unsplash.com https://*.tile.openstreetmap.org https://*.googletagmanager.com https://*.google-analytics.com https://*.g.doubleclick.net https://*.google.com https://www.facebook.com; font-src 'self' data:; connect-src 'self' data: blob: https://api.trucycle.co.uk wss://api.trucycle.co.uk https://api-staging.trucycle.co.uk wss://api-staging.trucycle.co.uk https://cdn.trucycle.com https://api.cloudinary.com https://res.cloudinary.com https://api.postcodes.io https://eu.i.posthog.com https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.g.doubleclick.net https://*.google.com https://connect.facebook.net https://www.facebook.com https://accounts.google.com/gsi/; media-src 'self' blob:; frame-src https://www.google.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+		-Server
+	}
+}
+
 :{$PORT:80} {
 	log {
 		format json
@@ -30,28 +41,45 @@
 
 	respond /health 200
 
-	header {
-		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
-		Referrer-Policy "strict-origin"
-		Permissions-Policy "camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), midi=(), display-capture=(), browsing-topics=(), accelerometer=(), gyroscope=(), magnetometer=(), screen-wake-lock=(), xr-spatial-tracking=()"
-		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://cdn.trucycle.com https://res.cloudinary.com https://images.unsplash.com https://*.tile.openstreetmap.org https://*.googletagmanager.com https://*.google-analytics.com https://*.g.doubleclick.net https://*.google.com https://www.facebook.com; font-src 'self' data:; connect-src 'self' data: blob: https://api.trucycle.co.uk wss://api.trucycle.co.uk https://api-staging.trucycle.co.uk wss://api-staging.trucycle.co.uk https://cdn.trucycle.com https://api.cloudinary.com https://res.cloudinary.com https://api.postcodes.io https://eu.i.posthog.com https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.g.doubleclick.net https://*.google.com https://connect.facebook.net https://www.facebook.com https://accounts.google.com/gsi/; media-src 'self' blob:; frame-src https://www.google.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
-		-Server
-	}
+	import security_headers
+
+	@www host www.trucycle.co.uk
+	redir @www https://trucycle.co.uk{uri} 301
 
 	# Vite builds into dist; Railpack copies the app to /app.
 	root * /app/dist
-
-	file_server {
-		# One hide line: before Caddy 2.11.5 each hide line replaces the previous one.
-		hide .git .env* _headers
-	}
 
 	encode {
 		gzip
 		zstd
 	}
 
-	# SPA routing: real files first, then the root index.html.
-	try_files {path} {path}.html {path}/index.html /index.html
+	@static file {path} {path}.html {path}/index.html
+	@spa path_regexp spa ^/(|achievements|auth/verify-email|browse|collected|community-board|cookies|dashboard|found-items|found-items/my-posts|found-items/post|handoff|impact|items/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|listings|login|map|messages|notifications|partner|partner-shops|partner/items|partner/notifications|partner/onboard|partner/settings|partner/support|privacy|profile|reset-password|selected|settings|shops|signup|support|support/[^/]+|terms)/?$
+
+	handle @static {
+		try_files {path} {path}.html {path}/index.html
+		file_server {
+			# One hide line: before Caddy 2.11.5 each hide line replaces the previous one.
+			hide .git .env* _headers
+		}
+	}
+
+	handle @spa {
+		rewrite * /index.html
+		file_server
+	}
+
+	handle {
+		error 404
+	}
+
+	handle_errors {
+		@not_found expression `{err.status_code} == 404`
+		handle @not_found {
+			import security_headers
+			rewrite * /index.html
+			file_server
+		}
+	}
 }
