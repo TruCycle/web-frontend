@@ -39,8 +39,6 @@
 		format json
 	}
 
-	respond /health 200
-
 	import security_headers
 
 	@www host www.trucycle.co.uk
@@ -56,6 +54,10 @@
 
 	@static file {path} {path}.html {path}/index.html
 	@spa path_regexp spa ^/(|achievements|auth/verify-email|browse|collected|community-board|cookies|dashboard|found-items|found-items/my-posts|found-items/post|handoff|impact|items/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|listings|login|map|messages|notifications|partner|partner-shops|partner/items|partner/notifications|partner/onboard|partner/settings|partner/support|privacy|profile|reset-password|selected|settings|shops|signup|support|support/[^/]+|terms)/?$
+
+	handle /health {
+		respond 200
+	}
 
 	handle @static {
 		try_files {path} {path}.html {path}/index.html
