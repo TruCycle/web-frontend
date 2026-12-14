@@ -177,6 +177,8 @@ test('Cloudinary is enabled only with both explicit staging values and independe
     { STAGING_CLOUDINARY_UPLOAD_PRESET: 'invalid/preset' },
     { STAGING_CLOUDINARY_FOLDER: '../escape' },
     { STAGING_CLOUDINARY_FOLDER: '/leading-slash' },
+    { STAGING_CLOUDINARY_FOLDER: 'trailing-slash/' },
+    { STAGING_CLOUDINARY_FOLDER: 'bad folder!' },
   ]) {
     assert.throws(() => createStagingBuildPlan(validEnvironment({ ...media, ...change })), /verified separate staging cloud/)
   }
