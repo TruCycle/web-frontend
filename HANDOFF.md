@@ -22,6 +22,20 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 
 ---
 
+## 2026-12-15 00:55 (UK) — Antigravity — silo 0
+
+**Linear:** DEP-313, DEP-349–DEP-353, DEP-355–DEP-367
+**Done:**
+- Merged `FE#96` (`f6f32a5`) to `main` and verified live `https://trucycle.co.uk/health` (`200`), `/` (`200` + CSP), `www` (`301`), and `/does-not-exist-check-404` (`404` + CSP).
+- Audited all 5 strategic backlog tracks against `main` (`f6f32a5`), updated Linear (`DEP-357` `S1`, `DEP-358` Wave 0 Privacy, `DEP-359`–`DEP-367` `M1`–`M8`, plus `DEP-349`–`DEP-356` in `Todo`; `DEP-356` Stage 1 keeps Gamified Carbon Points and omits `"How we work this out"`), and aligned Notion Completion Plan v4 on **Main App First -> Mirrored in Background**.
+**State:** `main` at `f6f32a5`; production healthy; `node_modules` kept absent locally.
+**Open PRs:** `FE#92` (Draft synced `094035d`, awaiting Legal `RC-01`–`RC-04`), plus this Silo 0 docs PR (`silo-0/sync-roadmap-pointers`).
+**Blockers:** `DEP-314` (`imgrc` Worker secret parity) and client EXIF stripping (`DEP-358`) precede `S3` (`DEP-351`) and `M4` (`DEP-363`).
+**Next 3 actions:** 1. Owner named merge approval for this docs PR. 2. Start Wave 0: `DEP-350` (`S2` Browse focus fix) + shared client EXIF strip (`DEP-358`) + promote `imgrc` (`DEP-314`). 3. Start Wave 1: `DEP-357` (`S1` categories) -> `DEP-351`/`DEP-352`/`DEP-361` (`S3`/`S4`/`M2`) -> `DEP-353` (`S5`).
+**Waiting on the owner:** Named merge approval for this docs PR; `D-U1`–`D-U5`, `DEP-314` `VISION_WORKER_SECRET`, and Legal review for `FE#92`.
+
+---
+
 ## 2026-12-14 23:20 (UK) — Antigravity — silo F
 
 **Linear:** DEP-313
@@ -78,30 +92,5 @@ The shift log for this repo. Any agent (Claude, Codex, Cursor, Gemini or other) 
 **Waiting on the owner:**
 - Named merge approval for `silo-b/shops-osm-map` and `BE#44`.
 - `VISION_WORKER_SECRET` on staging Cloudflare + Railway (`DEP-314`).
-
----
-
-## 2026-12-09 16:25 (UK) — Antigravity — silo H and Q
-
-**Linear:** DEP-290, DEP-304, DEP-305, DEP-302
-
-**Done:**
-- Verified Release 3 live handoff v2 PASS (`method = qr` and `method = code`) and `TC-014` live bidirectional messaging PASS on `42f44e2` / `3cb658f` (`DEP-304`, `DEP-305`).
-- Opened Silo H draft PR `silo-h/handoff-rescued-analytics` emitting `item_rescued` on confirmed `/handoff/complete` (`src/features/handoff/api/handoffApi.ts`) with tests.
-
-**State:** `main` at `42f44e2`. Production healthy with Release 3 flags on.
-
-**Open PRs:** New draft PR `silo-h/handoff-rescued-analytics`, plus `backend-api` `silo-f/governance-and-threat-model-records` and `BE#19`. Silo G `release/redesign` left untouched.
-
-**Blockers:** `VITE_APP_ENV=production` still needs owner confirmation before investor events go live.
-
-**Next 3 actions:**
-1. Merge approved Silo H and Silo F PRs after CI and independent review pass.
-2. Promote `imgrc` Vision Worker (`FE#28`) to close `DEP-314`.
-3. Close validated QA packages on Linear after owner confirms evidence table.
-
-**Waiting on the owner:**
-- Named merge approval for the Silo H and Silo F PRs once CI and review pass.
-- Decision on enabling `VITE_APP_ENV=production` and PostHog policy text publication.
 
 ---

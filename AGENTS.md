@@ -11,7 +11,7 @@ Rules for every AI agent that works in this repo, whichever tool it runs in. Rea
 
 - **TruCycle:** a UK platform where neighbours give away useful items for reuse.
 - **This repo:** the web app. Vite, TypeScript, feature-first architecture. Node 24 (see `.node-version`).
-- **Sister repo:** `TruCycle/backend-api` (NestJS API).
+- **Sister repos:** `TruCycle/backend-api` (NestJS API) and `TruCycle/council-dashboard` (zero-PII mirror fed by main-app outbox `BE#47`/`BE#48`).
 - **Environments:** production `www.trucycle.co.uk`. A merge to `main` deploys to production.
 - **Feature flags** are build variables (`VITE_...`). A flag change needs a rebuild.
 
@@ -22,7 +22,7 @@ These files are pointers. The plan and the backlog live outside the repo.
 | What | Where |
 |---|---|
 | Plan, status, silo map, decisions | Notion: "TruCycle — Completion Plan v4" (https://www.notion.so/42ddcc63d27581fca28ac64490c0822e) |
-| Backlog and evidence | Linear: tracker DEP-290, packages DEP-291 to DEP-315 |
+| Backlog and evidence | Linear: `DEP-290` (`DEP-291`–`DEP-315`), `DEP-349` (`DEP-350`–`DEP-355`, `DEP-357`), `DEP-356` (Gamified Carbon Points, excl. "How we work this out" in Stage 1), `DEP-358` (Wave 0 Privacy), `DEP-359` (`DEP-360`–`DEP-367`), `DEP-348` (parked) |
 | Reports (QA, reviews) | Google Docs, linked from the Notion page |
 | What the last session did | `HANDOFF.md` in this repo |
 
